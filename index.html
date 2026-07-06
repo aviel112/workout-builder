@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>מחולל תוכניות אימון — AVIEL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#07080f;
+  --accent:#ff6b35;--accent2:#ffc107;
+  --grad:linear-gradient(135deg,#ff6b35,#ffc107);
+  --grad90:linear-gradient(90deg,#ff6b35,#ffc107);
+  --glass:rgba(255,255,255,.04);--glass2:rgba(255,255,255,.07);
+  --border:rgba(255,255,255,.08);
+  --text:#e8e8f0;--text2:#8888a8;--text3:#44445a;
+  --green:#4ade80;--red:#ff6b6b;
+  --r:20px;--r-sm:14px;
+}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:'Heebo','Arial Hebrew',system-ui,sans-serif;direction:rtl;min-height:100vh;line-height:1.55;font-size:16px;overflow-x:hidden;}
+
+/* ── ORBS ── */
+.orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0;animation:orbDrift ease-in-out infinite alternate;}
+.orb1{width:600px;height:600px;top:-200px;right:-140px;background:radial-gradient(circle,rgba(255,107,53,.14),transparent 70%);animation-duration:20s;}
+.orb2{width:400px;height:400px;bottom:-100px;left:-80px;background:radial-gradient(circle,rgba(255,193,7,.09),transparent 70%);animation-duration:26s;animation-delay:-12s;}
+.orb3{width:300px;height:300px;top:45%;right:35%;background:radial-gradient(circle,rgba(100,60,220,.08),transparent 70%);animation-duration:32s;animation-delay:-6s;}
+@keyframes orbDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(35px,45px) scale(1.12)}}
+
+/* ── LAYOUT ── */
+.wizard{max-width:640px;margin:0 auto;padding:0 18px calc(env(safe-area-inset-bottom,0px)+80px);position:relative;z-index:1;}
+
+/* ── HEADER ── */
+.hdr{text-align:center;padding:52px 0 40px}
+.logo{
+  font-size:3.4rem;font-weight:900;letter-spacing:14px;
+  background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  display:inline-block;animation:logoPulse 4s ease-in-out infinite alternate;
+  filter:drop-shadow(0 0 28px rgba(255,107,53,.4));
+}
+@keyframes logoPulse{from{filter:drop-shadow(0 0 14px rgba(255,107,53,.2))}to{filter:drop-shadow(0 0 48px rgba(255,107,53,.7))}}
+.hdr-sub{color:var(--text3);font-size:.78rem;margin-top:10px;letter-spacing:2.5px;text-transform:uppercase;font-weight:700;}
+
+/* ── PROGRESS BAR ── */
+.progress-wrap{margin-bottom:40px;padding-top:4px;}
+.step-track{display:flex;align-items:center;justify-content:space-between;position:relative;}
+.step-circle{
+  width:44px;height:44px;border-radius:50%;z-index:1;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:900;
+  border:1.5px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.04);color:var(--text3);
+  transition:all .4s cubic-bezier(.4,0,.2,1);position:relative;flex-shrink:0;
+}
+.step-circle.done{
+  background:var(--grad);border-color:transparent;color:#fff;
+  box-shadow:0 0 22px rgba(255,107,53,.5);
+}
+.step-circle.active{
+  border-color:var(--accent);color:var(--accent);background:rgba(255,107,53,.1);
+  box-shadow:0 0 0 5px rgba(255,107,53,.13),0 0 26px rgba(255,107,53,.35);
+}
+.step-label{position:absolute;top:calc(100%+7px);font-size:.6rem;font-weight:800;white-space:nowrap;color:var(--text3);transition:color .3s;text-align:center;right:50%;transform:translateX(50%);letter-spacing:.3px;}
+.step-circle.done .step-label{color:rgba(255,107,53,.6);}
+.step-circle.active .step-label{color:var(--accent);}
+.step-connector{flex:1;height:1.5px;background:rgba(255,255,255,.07);margin:0 2px;position:relative;overflow:hidden;border-radius:2px;}
+.step-connector-fill{position:absolute;top:0;right:0;bottom:0;background:var(--grad90);width:0%;transition:width .45s ease;}
+
+/* ── BADGE ── */
+.badge{display:block;padding:5px 16px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:.7rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);margin-bottom:16px;width:fit-content;margin-right:auto;margin-left:auto;}
+
+/* ── STEP META ── */
+.step-meta{font-size:.72rem;font-weight:800;color:var(--text3);letter-spacing:.8px;text-align:center;margin-bottom:20px;text-transform:uppercase;}
+
+/* ── STEP CARD ── */
+.step{display:none;}
+.step.active{
+  display:block;
+  animation:slideIn .32s cubic-bezier(.34,1.2,.64,1) forwards;
+  background:linear-gradient(rgba(8,9,18,.97),rgba(8,9,18,.97)) padding-box,
+             linear-gradient(135deg,rgba(255,107,53,.6) 0%,rgba(255,193,7,.3) 50%,rgba(255,107,53,.08) 100%) border-box;
+  border:1.5px solid transparent;
+  border-radius:28px;
+  padding:36px 30px 30px;
+  position:relative;
+  box-shadow:0 0 0 1px rgba(255,107,53,.04),0 24px 70px rgba(0,0,0,.45),0 0 60px rgba(255,107,53,.06);
+}
+.step.slide-back.active{animation:slideInBack .32s cubic-bezier(.34,1.2,.64,1) forwards;}
+@keyframes slideIn{from{opacity:0;transform:translateX(28px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes slideInBack{from{opacity:0;transform:translateX(-28px) scale(.98)}to{opacity:1;transform:none}}
+
+.step-title{font-size:1.5rem;font-weight:900;color:#fff;margin-bottom:6px;}
+.step-sub{font-size:.85rem;color:var(--text2);margin-bottom:26px;line-height:1.5;}
+
+/* ── OPTIONS ── */
+.opt-grid{display:grid;gap:12px;}
+.opt-grid.cols2{grid-template-columns:1fr 1fr}
+.opt-grid.cols3{grid-template-columns:1fr 1fr 1fr}
+.opt-grid.cols4{grid-template-columns:repeat(4,1fr)}
+.opt-grid.cols5{grid-template-columns:repeat(5,1fr)}
+
+.opt{
+  background:rgba(255,255,255,.05);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1.5px solid rgba(255,255,255,.09);border-radius:var(--r);
+  padding:22px 14px;cursor:pointer;text-align:center;
+  transition:border-color .22s,background .22s,transform .18s,box-shadow .22s;
+  user-select:none;position:relative;
+}
+.opt:hover:not(.selected){border-color:rgba(255,255,255,.2);transform:translateY(-4px);box-shadow:0 14px 40px rgba(0,0,0,.4);}
+.opt:active{transform:scale(.96)}
+.opt.selected{
+  border-color:var(--accent);background:rgba(255,107,53,.12);
+  box-shadow:0 0 0 4px rgba(255,107,53,.14),0 10px 36px rgba(255,107,53,.22);
+  transform:translateY(-4px);
+}
+.opt .opt-icon{font-size:2.4rem;margin-bottom:12px;display:block;transition:transform .22s;}
+.opt.selected .opt-icon{transform:scale(1.2);}
+.opt .opt-label{font-size:.92rem;font-weight:800;color:#fff;}
+.opt .opt-desc{font-size:.72rem;color:var(--text2);margin-top:6px;line-height:1.4;}
+.opt.num-opt{padding:20px 6px;}
+.opt.num-opt .opt-label{font-size:2.1rem;font-weight:900;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.opt.num-opt .opt-sub{font-size:.66rem;color:var(--text3);margin-top:3px;}
+
+/* split cards */
+.split-opt{
+  background:rgba(255,255,255,.05);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1.5px solid rgba(255,255,255,.09);border-radius:var(--r);
+  padding:20px 22px;cursor:pointer;margin-bottom:12px;
+  display:flex;align-items:flex-start;gap:16px;transition:all .22s;
+}
+.split-opt:hover:not(.selected){border-color:rgba(255,255,255,.2);transform:translateX(-4px);box-shadow:0 10px 32px rgba(0,0,0,.3);}
+.split-opt.selected{border-color:var(--accent);background:rgba(255,107,53,.1);box-shadow:0 0 0 4px rgba(255,107,53,.13);}
+.split-opt-icon{font-size:1.9rem;flex-shrink:0;margin-top:2px;}
+.split-opt-body{flex:1;min-width:0;}
+.split-opt-name{font-weight:900;color:#fff;font-size:1rem;}
+.split-opt-desc{font-size:.77rem;color:var(--text2);margin-top:4px;line-height:1.4;}
+.split-opt-badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.64rem;font-weight:800;background:rgba(255,107,53,.15);color:var(--accent);margin-top:8px;border:1px solid rgba(255,107,53,.25);}
+.split-arrow{font-size:.85rem;color:var(--text3);flex-shrink:0;margin-top:8px;transition:all .22s;}
+.split-opt.selected .split-arrow,.split-opt:hover .split-arrow{color:var(--accent);transform:translateX(-4px);}
+
+/* chips */
+.muscle-grid{display:flex;flex-wrap:wrap;gap:10px;}
+.muscle-chip{padding:10px 18px;border-radius:99px;border:1.5px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);color:var(--text2);cursor:pointer;font-size:.84rem;font-weight:700;transition:all .2s;user-select:none;}
+.muscle-chip:hover:not(.selected){border-color:rgba(255,255,255,.22);transform:translateY(-1px);}
+.muscle-chip.selected{border-color:var(--accent);background:rgba(255,107,53,.15);color:#fff;box-shadow:0 0 0 3px rgba(255,107,53,.1);}
+.muscle-chip:active{transform:scale(.94)}
+
+/* inputs */
+.slider-row{margin-bottom:22px;}
+.slider-label{font-size:.84rem;font-weight:700;color:var(--text2);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+.slider-val{font-size:1.1rem;font-weight:900;color:#fff;}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:99px;background:rgba(255,255,255,.08);outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--grad);box-shadow:0 0 0 3px rgba(255,107,53,.22),0 2px 12px rgba(255,107,53,.45);cursor:pointer;}
+.number-input{
+  background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);
+  border-radius:var(--r-sm);color:#fff;font-size:1rem;padding:15px 18px;
+  width:100%;outline:none;font-family:inherit;
+  transition:border-color .22s,box-shadow .22s;
+}
+.number-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,107,53,.12);}
+.number-input::placeholder{color:var(--text3);}
+
+/* ── NAV ── */
+.nav{display:flex;gap:12px;margin-top:32px;}
+.btn-back{
+  flex:0 0 54px;height:56px;border-radius:var(--r-sm);
+  border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);
+  color:var(--text2);font-size:1.2rem;cursor:pointer;transition:all .22s;
+  backdrop-filter:blur(8px);
+}
+.btn-back:hover{border-color:var(--accent);color:var(--accent);background:rgba(255,107,53,.06);}
+.btn-next{
+  flex:1;height:56px;border-radius:var(--r-sm);border:none;
+  background:var(--grad);color:#fff;font-size:1rem;font-weight:900;
+  cursor:pointer;transition:all .22s;letter-spacing:.4px;
+  box-shadow:0 4px 24px rgba(255,107,53,.38);
+}
+.btn-next:hover{box-shadow:0 8px 38px rgba(255,107,53,.65);transform:translateY(-2px);}
+.btn-next:active{transform:scale(.98);}
+.btn-next:disabled{opacity:.22;cursor:not-allowed;box-shadow:none;transform:none;}
+
+/* ── RESULT ── */
+#result{display:none;}
+#result.vis{display:block;}
+.res-banner{
+  text-align:center;padding:60px 20px 48px;
+  background:radial-gradient(ellipse 560px 300px at 50% 0%,rgba(255,107,53,.15) 0%,transparent 70%);
+  position:relative;
+}
+.res-logo{font-size:1.7rem;font-weight:900;letter-spacing:8px;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.res-title{font-size:2.3rem;font-weight:900;color:#fff;margin:18px 0 6px;line-height:1.1;}
+.res-split-name{font-size:.9rem;color:var(--text2);margin-top:6px;}
+.res-badge{display:inline-block;padding:5px 16px;border-radius:99px;border:1px solid rgba(255,107,53,.4);color:var(--accent);font-size:.75rem;font-weight:800;margin-top:14px;background:rgba(255,107,53,.09);}
+
+/* stats */
+.stats-bar{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1px;background:rgba(255,255,255,.06);
+  border-radius:var(--r);overflow:hidden;margin-bottom:34px;
+  border:1.5px solid rgba(255,255,255,.08);
+}
+.stat-item{background:rgba(255,255,255,.04);padding:24px 12px;text-align:center;backdrop-filter:blur(10px);}
+.stat-num{font-size:2.1rem;font-weight:900;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
+.stat-lbl{font-size:.66rem;color:var(--text3);margin-top:6px;text-transform:uppercase;letter-spacing:.6px;}
+
+/* section title */
+.section-title{font-size:.9rem;font-weight:900;color:#fff;margin:30px 0 14px;display:flex;align-items:center;gap:12px;letter-spacing:.2px;}
+.section-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.12),transparent);}
+
+/* day accordion */
+.day-card{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.08);border-radius:var(--r);margin-bottom:12px;overflow:hidden;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:cardIn .4s ease both;}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.day-head{display:flex;align-items:center;gap:12px;padding:18px 20px;cursor:pointer;user-select:none;transition:background .18s;}
+.day-head:hover{background:rgba(255,255,255,.03);}
+.day-num{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:900;color:#fff;background:var(--grad);flex-shrink:0;box-shadow:0 2px 16px rgba(255,107,53,.42);}
+.day-title-wrap{flex:1;min-width:0;}
+.day-name{font-weight:800;color:#fff;font-size:.95rem;}
+.day-sub{font-size:.68rem;color:var(--text3);margin-top:3px;font-weight:700;}
+.day-chevron{color:var(--text3);font-size:.8rem;transition:transform .3s;flex-shrink:0;opacity:.7;}
+.day-card.open .day-chevron{transform:rotate(180deg);}
+.day-body{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.4,0,.2,1);}
+.day-card.open .day-body{max-height:2600px;}
+.day-tags{display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px 14px;border-top:1px solid rgba(255,255,255,.06);}
+.dtag{padding:3px 10px;border-radius:99px;font-size:.67rem;font-weight:700;background:rgba(255,255,255,.07);color:var(--text2);}
+.dtag.em{background:rgba(255,107,53,.2);color:var(--accent);}
+.dtag.wu{background:rgba(74,222,128,.12);color:var(--green);}
+
+/* exercise rows */
+.ex-list{padding:4px 0 10px;}
+.ex-row{display:flex;align-items:center;gap:13px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s;}
+.ex-row:hover{background:rgba(255,255,255,.025);}
+.ex-row:last-child{border-bottom:none;}
+.ex-num{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.06);color:var(--text2);font-size:.74rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ex-info{flex:1;min-width:0;}
+.ex-name{display:block;font-size:.9rem;color:var(--text);font-weight:600;line-height:1.35;}
+.ex-sub{font-size:.68rem;color:var(--text3);margin-top:3px;font-weight:600;}
+.ex-pill{flex-shrink:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);padding:6px 13px;border-radius:10px;font-size:.83rem;font-weight:800;color:#fff;white-space:nowrap;}
+.ex-row.is-em .ex-num{background:rgba(255,107,53,.18);color:var(--accent);}
+.ex-row.is-em .ex-name{color:var(--accent);font-weight:700;}
+.ex-row.is-em .ex-pill{background:rgba(255,107,53,.13);border-color:rgba(255,107,53,.35);color:var(--accent);}
+.ex-row.wu-row .ex-num{background:rgba(74,222,128,.13);}
+.ex-row.wu-row .ex-name{color:var(--green);}
+.ex-row.wu-row .ex-pill{background:rgba(74,222,128,.1);border-color:rgba(74,222,128,.3);color:var(--green);}
+
+/* volume bars */
+.vol-card{margin-bottom:24px;border-radius:var(--r);border:1.5px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);backdrop-filter:blur(10px);overflow:hidden;}
+.vol-row{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.04);}
+.vol-row:last-child{border-bottom:none;}
+.vol-name{width:78px;flex-shrink:0;font-weight:700;font-size:.8rem;color:var(--text);}
+.vol-bar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden;}
+.vol-fill{height:100%;border-radius:99px;background:var(--grad90);transition:width .8s cubic-bezier(.4,0,.2,1);}
+.vol-fill.low{background:rgba(136,136,168,.5);}
+.vol-num{width:38px;flex-shrink:0;font-weight:900;font-size:.86rem;color:#fff;text-align:left;}
+.vol-lvl{width:96px;flex-shrink:0;font-size:.66rem;font-weight:700;color:var(--text2);text-align:left;}
+
+/* tips */
+.tips-card{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.08);border-radius:var(--r);overflow:hidden;margin-bottom:32px;backdrop-filter:blur(10px);}
+.tips-title{font-weight:900;color:#fff;font-size:.9rem;padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);}
+.tip-item{display:flex;gap:14px;padding:13px 20px;border-bottom:1px solid rgba(255,255,255,.04);}
+.tip-item:last-child{border-bottom:none;}
+.tip-lbl{font-size:.7rem;font-weight:800;color:var(--accent);flex-shrink:0;width:88px;padding-top:2px;}
+.tip-txt{font-size:.8rem;color:var(--text2);line-height:1.6;}
+
+/* actions */
+.btn-wa{width:100%;height:58px;border-radius:var(--r-sm);border:none;background:linear-gradient(135deg,#25d366,#1eae52);color:#fff;font-size:.98rem;font-weight:900;cursor:pointer;transition:all .22s;box-shadow:0 4px 22px rgba(37,211,102,.3);margin-bottom:12px;font-family:inherit;}
+.btn-wa:hover{box-shadow:0 8px 34px rgba(37,211,102,.5);transform:translateY(-2px);}
+.actions{display:flex;gap:12px;margin-bottom:52px;}
+.btn-print{flex:1;height:56px;border-radius:var(--r-sm);border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--text2);font-size:.92rem;font-weight:700;cursor:pointer;transition:all .22s;backdrop-filter:blur(8px);}
+.btn-print:hover{border-color:var(--accent);color:var(--accent);background:rgba(255,107,53,.06);}
+.btn-restart{flex:1;height:56px;border-radius:var(--r-sm);border:none;background:var(--grad);color:#fff;font-size:.92rem;font-weight:900;cursor:pointer;transition:all .22s;box-shadow:0 4px 22px rgba(255,107,53,.34);}
+.btn-restart:hover{box-shadow:0 8px 36px rgba(255,107,53,.6);transform:translateY(-2px);}
+
+/* ── DESKTOP ── */
+@media(min-width:768px){
+  .wizard{max-width:700px;padding:0 28px calc(80px);}
+  .hdr{padding:60px 0 46px;}
+  .logo{font-size:4rem;letter-spacing:16px;}
+  .hdr-sub{font-size:.82rem;}
+  .step-circle{width:48px;height:48px;font-size:.86rem;}
+  .step-label{font-size:.63rem;}
+  .step.active{padding:42px 36px 34px;}
+  .step-title{font-size:1.65rem;}
+  .opt .opt-icon{font-size:2.8rem;}
+  .opt .opt-label{font-size:1rem;}
+  .btn-next,.btn-back{height:60px;}
+  .stat-num{font-size:2.3rem;}
+  .stat-item{padding:28px 16px;}
+}
+
+/* ── PRINT ── */
+@media print{
+  .wizard,.orb{display:none!important}
+  #result{display:block!important}
+  .actions,.res-banner{display:none}
+  body{background:#fff;color:#000}
+  .day-card{break-inside:avoid;border:1px solid #ddd;background:#fff;}
+  .day-body{max-height:unset!important}
+  .ex-name,.ex-pill,.vol-name,.vol-num,.day-name{color:#000!important}
+  .ex-sub,.day-sub,.vol-lvl{color:#555!important}
+  .ex-pill{border:1px solid #ccc;background:none}
+  .ex-num{border:1px solid #ddd;background:none;color:#444}
+  .vol-card{border:1px solid #ddd;background:#fff}
+  .vol-fill{background:#999!important}
+  .dtag{border:1px solid #ccc;color:#444;background:none}
+}
+
+/* ── MOBILE ── */
+@media(max-width:480px){
+  .step-circle{width:36px;height:36px;font-size:.72rem}
+  .step-label{font-size:.54rem}
+  .step.active{padding:28px 20px 24px;border-radius:22px;}
+  .step-title{font-size:1.3rem;}
+}
+@media(max-width:400px){
+  .opt-grid.cols4,.opt-grid.cols5{grid-template-columns:repeat(2,1fr)}
+  .stats-bar{grid-template-columns:repeat(3,1fr)}
+  .stat-num{font-size:1.6rem}
+}
+</style>
+</head>
+<body>
+
+<!-- orbs -->
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<!-- ═══ WIZARD ═══ -->
+<div class="wizard" id="wizard">
+
+  <div class="hdr">
+    <div class="badge">🔥 מחולל אימון אישי</div>
+    <div class="logo">AVIEL</div>
+    <div class="hdr-sub">בנה תוכנית מותאמת אישית תוך 2 דקות</div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="step-track">
+      <div class="step-circle active" id="sc0"><span class="sc-num">1</span><span class="step-label">פרטים</span></div>
+      <div class="step-connector"><div class="step-connector-fill" id="sf0"></div></div>
+      <div class="step-circle" id="sc1"><span class="sc-num">2</span><span class="step-label">מיקום</span></div>
+      <div class="step-connector"><div class="step-connector-fill" id="sf1"></div></div>
+      <div class="step-circle" id="sc2"><span class="sc-num">3</span><span class="step-label">ימים</span></div>
+      <div class="step-connector"><div class="step-connector-fill" id="sf2"></div></div>
+      <div class="step-circle" id="sc3"><span class="sc-num">4</span><span class="step-label">מין</span></div>
+      <div class="step-connector"><div class="step-connector-fill" id="sf3"></div></div>
+      <div class="step-circle" id="sc4"><span class="sc-num">5</span><span class="step-label">שרירים</span></div>
+      <div class="step-connector"><div class="step-connector-fill" id="sf4"></div></div>
+      <div class="step-circle" id="sc5"><span class="sc-num">6</span><span class="step-label">נוסף</span></div>
+    </div>
+  </div>
+  <div class="step-meta" id="stepMeta">שלב 1 מתוך 6</div>
+
+  <!-- ── STEP 0: Name + Phone ── -->
+  <div class="step active" id="step0">
+    <div class="step-title">קצת עלייך</div>
+    <div class="step-sub">הפרטים האלה ישמשו לייצור התוכנית האישית שלך</div>
+    <div class="slider-row">
+      <div class="slider-label">שם מלא</div>
+      <input type="text" class="number-input" id="inp_name" placeholder="שם פרטי + שם משפחה" oninput="checkStepReady()">
+    </div>
+    <div class="slider-row">
+      <div class="slider-label">מספר טלפון לוואטסאפ</div>
+      <input type="tel" class="number-input" id="inp_phone" placeholder="לדוגמה: 0501234567" oninput="checkStepReady()">
+    </div>
+    <div class="nav">
+      <button class="btn-next" onclick="nextStep()" id="nextBtn0" disabled>המשך ←</button>
+      <button id="lastPlanBtn" onclick="showLastPlan()" style="display:none;width:100%;margin-top:12px;height:52px;border-radius:14px;border:1.5px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--text2);font-size:.88rem;font-weight:700;cursor:pointer;font-family:inherit;">📋 צפה בתוכנית האחרונה שלך</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 1: Location ── -->
+  <div class="step" id="step1">
+    <div class="step-title">איפה תתאמן ?</div>
+    <div class="step-sub">התוכנית תותאם לציוד הזמין לך</div>
+    <div class="opt-grid" style="grid-template-columns:1fr">
+      <div class="opt" style="text-align:right;display:flex;gap:14px;align-items:center" data-val="gym" onclick="selectOpt(this,'location')">
+        <span class="opt-icon" style="margin:0;font-size:2rem">🏋️</span>
+        <div><div class="opt-label">חדר כושר מאובזר וסטנדרטי</div><div class="opt-desc">ציוד מלא — מוטות, כבלים, מכונות</div></div>
+      </div>
+      <div class="opt" style="text-align:right;display:flex;gap:14px;align-items:center" data-val="studio" onclick="selectOpt(this,'location')">
+        <span class="opt-icon" style="margin:0;font-size:2rem">🏢</span>
+        <div><div class="opt-label">סטודיו / חדר כושר של בניין</div><div class="opt-desc">ציוד בסיסי — משקולות ומכונות נבחרות</div></div>
+      </div>
+      <div class="opt" style="text-align:right;display:flex;gap:14px;align-items:center" data-val="home" onclick="selectOpt(this,'location');showHomeEquip()">
+        <span class="opt-icon" style="margin:0;font-size:2rem">🏠</span>
+        <div><div class="opt-label">אימון בית</div><div class="opt-desc">משקל גוף, רצועות או גומיות</div></div>
+      </div>
+    </div>
+    <div id="homeEquipWrap" style="display:none;margin-top:18px">
+      <div class="step-title" style="font-size:.95rem;margin-bottom:8px">איזה ציוד יש לך בבית ?</div>
+      <div class="muscle-grid" id="homeEquipGrid"></div>
+    </div>
+    <div class="nav">
+      <button class="btn-back" onclick="prevStep()">←</button>
+      <button class="btn-next" onclick="nextStep()" id="nextBtn1" disabled>המשך ←</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 2: Days ── -->
+  <div class="step" id="step2">
+    <div class="step-title">כמה ימים בשבוע מתחייב ?</div>
+    <div class="step-sub">בחר לפי לוח הזמנים האמיתי שלך באתגר</div>
+    <div class="opt-grid cols4">
+      <div class="opt num-opt" data-val="2" onclick="selectOpt(this,'days')">
+        <div class="opt-label">2</div><div class="opt-sub">ימים</div>
+      </div>
+      <div class="opt num-opt" data-val="3" onclick="selectOpt(this,'days')">
+        <div class="opt-label">3</div><div class="opt-sub">ימים</div>
+      </div>
+      <div class="opt num-opt" data-val="4" onclick="selectOpt(this,'days')">
+        <div class="opt-label">4</div><div class="opt-sub">ימים</div>
+      </div>
+      <div class="opt num-opt" data-val="5" onclick="selectOpt(this,'days')">
+        <div class="opt-label">5</div><div class="opt-sub">ימים</div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn-back" onclick="prevStep()">←</button>
+      <button class="btn-next" onclick="nextStep()" id="nextBtn2" disabled>המשך ←</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 3: Gender ── -->
+  <div class="step" id="step3">
+    <div class="step-title">מה המין שלך ?</div>
+    <div class="step-sub">התוכנית מותאמת לפיזיולוגיה ולעדיפויות</div>
+    <div class="opt-grid cols2">
+      <div class="opt" data-val="male" onclick="selectOpt(this,'gender')">
+        <span class="opt-icon">♂</span>
+        <div class="opt-label">גבר</div>
+        <div class="opt-desc">כוח + מסה</div>
+      </div>
+      <div class="opt" data-val="female" onclick="selectOpt(this,'gender')">
+        <span class="opt-icon">♀</span>
+        <div class="opt-label">אישה</div>
+        <div class="opt-desc">עיצוב + ישבן</div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn-back" onclick="prevStep()">←</button>
+      <button class="btn-next" onclick="nextStep()" id="nextBtn3" disabled>המשך ←</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 4: Muscles to strengthen ── -->
+  <div class="step" id="step4">
+    <div class="step-title">שרירים לחזק</div>
+    <div class="step-sub">בחר עד 2 שרירים שיקבלו נפח מוגבר — אופציונלי</div>
+    <div class="muscle-grid" id="muscleGrid"></div>
+    <div class="nav">
+      <button class="btn-back" onclick="prevStep()">←</button>
+      <button class="btn-next" onclick="nextStep()" id="nextBtn4">המשך ←</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 5: Sleep + Injuries ── -->
+  <div class="step" id="step5">
+    <div class="step-title">פרטים אחרונים</div>
+    <div class="step-sub">אופציונלי — עוזר לדייק את התוכנית עבורך</div>
+
+    <div class="slider-row">
+      <div class="slider-label">שעות שינה ממוצע <span id="sleepLbl" class="slider-val">7</span></div>
+      <input type="range" id="sl_sleep" min="4" max="10" value="7" step="0.5"
+        oninput="document.getElementById('sleepLbl').textContent=this.value">
+    </div>
+
+    <div class="step-title" style="font-size:1rem;margin-top:20px;margin-bottom:6px">כאבים / מגבלות</div>
+    <div class="step-sub" style="margin-bottom:10px">תרגילים או תנועות שקשה לבצע — אופציונלי</div>
+    <textarea class="number-input" id="inp_injuries" rows="3" placeholder="לדוגמה: כאב בברך ימין, כאב בכתף שמאל..." style="resize:vertical;line-height:1.5"></textarea>
+
+    <div class="nav">
+      <button class="btn-back" onclick="prevStep()">←</button>
+      <button class="btn-next" onclick="buildPlan()" id="nextBtn5">🚀 בנה תוכנית</button>
+    </div>
+  </div>
+
+</div><!-- /wizard -->
+
+<!-- ═══ RESULT ═══ -->
+<div id="result">
+  <div class="wizard">
+    <div class="res-banner">
+      <div class="res-logo">AVIEL</div>
+      <div class="res-title">התוכנית שלך מוכנה</div>
+      <div class="res-split-name" id="resSub"></div>
+      <div class="res-badge" id="resBadge"></div>
+    </div>
+
+    <div class="stats-bar" id="statsBar">
+      <div class="stat-item"><div class="stat-num" id="statDays">0</div><div class="stat-lbl">ימי אימון</div></div>
+      <div class="stat-item"><div class="stat-num" id="statEx">0</div><div class="stat-lbl">תרגילים לאימון</div></div>
+      <div class="stat-item"><div class="stat-num" id="statSets">0</div><div class="stat-lbl">דק׳ לאימון בערך</div></div>
+    </div>
+
+    <div class="section-title">📅 תוכנית האימון</div>
+    <div id="dayCards"></div>
+
+    <div class="section-title">📊 נפח שבועי לפי שריר</div>
+    <p style="font-size:.75rem;color:var(--text3);margin-bottom:10px">* כולל עומס משני מתרגילים מורכבים</p>
+    <div class="vol-card" id="volList"></div>
+
+    <div class="section-title">💡 דגשים לביצוע</div>
+    <div class="tips-card" id="tipsCard"></div>
+
+    <button class="btn-wa" onclick="shareWhatsApp()">📲 שלח את התוכנית בווטסאפ</button>
+    <div class="actions">
+      <button class="btn-print" onclick="window.print()">🖨️ הדפס תוכנית</button>
+      <button class="btn-restart" onclick="restart()">🔄 תוכנית חדשה</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Facebook Pixel (רימרקטינג — אותו פיקסל של טופס ההרשמה) ──
+if(!/localhost|127\.0\.0\.1/.test(location.hostname)){
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+  n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}
+  (window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init','252890022548419');
+  fbq('track','PageView');
+}
+
+// ══════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════
+const S={name:'',phone:'',location:null,homeEquip:[],gender:null,days:null,focusKey:null,split:null,splitKey:null,process:'neutral',focus:'equal',injuries:''};
+let currentStep=0;
+const TOTAL_STEPS=6;
+
+// ══════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════
+const MN={
+  chest:'חזה',back:'גב',shoulders:'כתפיים',
+  biceps:'יד קדמית',triceps:'יד אחורית',
+  quads:'ארבע ראשי',hamstrings:'המסטרינג',
+  glutes:'ישבן',calves:'תאומים',abs:'בטן'
+};
+const MK=['chest','back','shoulders','biceps','triceps','quads','hamstrings','glutes','calves'];
+const UPPER=['chest','back','shoulders','biceps','triceps'];
+const LOWER=['quads','hamstrings','glutes','calves'];
+
+const EX={
+  chest:[
+    {n:'לחיצת חזה עליון עם מוט',t:'מורכב',s:5,r:'8',rest:'1.5',ind:{triceps:.5,shoulders:.3}},
+    {n:'לחיצת חזה עליון עם מכונה (האמר)',t:'מורכב',s:3,r:'9',rest:'2',ind:{triceps:.5}},
+    {n:'לחיצת חזה שיפוע ניטרלי (Bench)',t:'מורכב',s:4,r:'10',rest:'1.5',ind:{triceps:.5}},
+    {n:'לחיצת חזה שיפוע ניטרלי עם משקולות',t:'מורכב',s:3,r:'10',rest:'1.5',ind:{triceps:.5}},
+    {n:'מקבילים עם עזרה',t:'מורכב',s:3,r:'כשל',rest:'1.5',ind:{triceps:.5}},
+    {n:'פרפר בכבלים מלמעלה',t:'בידוד',s:3,r:'11-12',rest:'1.5',ind:{}},
+    {n:'פרפר בשיפוע חיובי בכבל קרוס',t:'בידוד',s:3,r:'12',rest:'1',ind:{}},
+    {n:'פרפר מכונה (Pec Deck)',t:'בידוד',s:4,r:'12',rest:'1',ind:{}},
+  ],
+  back:[
+    {n:'מתח',t:'מורכב',s:5,r:'כשל',rest:'1.5',ind:{biceps:.5}},
+    {n:'טי בר',t:'מורכב',s:3,r:'7-8',rest:'2',ind:{biceps:.5}},
+    {n:'חתירה יד יד מכונה',t:'מורכב',s:3,r:'8-10',rest:'1',ind:{biceps:.5}},
+    {n:'פולי עליון אחיזה רחבה',t:'מורכב',s:4,r:'10',rest:'1',ind:{biceps:.5}},
+    {n:'פולי עליון צר (רוחב כתפיים)',t:'מורכב',s:3,r:'9',rest:'1.5',ind:{biceps:.5}},
+    {n:'חתירה יד יד בפולי עם ידית',t:'מורכב',s:3,r:'10',rest:'1.5',ind:{biceps:.5}},
+    {n:'פול אובר עם מוט',t:'בידוד',s:3,r:'12-15',rest:'1',ind:{}},
+  ],
+  shoulders:[
+    {n:'לחיצת כתפיים בישיבה עם משקולות',t:'מורכב',s:3,r:'8',rest:'2',ind:{triceps:.5}},
+    {n:'לחיצת כתפיים במכונה',t:'מורכב',s:4,r:'8-10',rest:'1.5',ind:{triceps:.5}},
+    {n:'הרחקת כתף על ספסל עם משקולות',t:'בידוד',s:3,r:'12',rest:'1',ind:{}},
+    {n:'הרחקת כתפיים עם משקולות עמידה',t:'בידוד',s:3,r:'12',rest:'1',ind:{}},
+    {n:'כתף קדמית עם חבל',t:'בידוד',s:2,r:'10',rest:'1.5',ind:{}},
+    {n:'פרפר הפוך — הרחקה אופקית',t:'בידוד',s:4,r:'15',rest:'1',ind:{}},
+    {n:'פייס פול בשכיבה',t:'בידוד',s:3,r:'12',rest:'1',ind:{}},
+  ],
+  triceps:[
+    {n:'פשיטת מרפק מאחורי הראש עם חבל יד יד',t:'בידוד',s:4,r:'10',rest:'1.5',ind:{}},
+    {n:'פשיטת מרפק עם מוט',t:'בידוד',s:3,r:'10-12',rest:'1',ind:{}},
+    {n:'קיק באק',t:'בידוד',s:2,r:'10-12',rest:'1',ind:{}},
+    {n:'פשיטת מרפק כבל מלמטה',t:'בידוד',s:3,r:'12',rest:'1',ind:{}},
+    {n:'פשיטת מרפק כבל מעל הראש',t:'בידוד',s:3,r:'12',rest:'1',ind:{}},
+  ],
+  biceps:[
+    {n:'כפיפת מרפק בשיפוע 60° על ספסל יד יד',t:'בידוד',s:3,r:'12',rest:'1',ind:{}},
+    {n:'כפיפת מרפק עם מוט ישר',t:'מורכב',s:3,r:'12',rest:'1',ind:{}},
+    {n:'כפיפת מרפק פטישים בעמידה',t:'בידוד',s:3,r:'8 (כבד)',rest:'1.5',ind:{}},
+    {n:'פריצר יד יד על ספסל',t:'בידוד',s:2,r:'12',rest:'1',ind:{}},
+    {n:'כפיפת מרפק פטישים — עד כשל',t:'בידוד',s:3,r:'כשל',rest:'1',ind:{}},
+  ],
+  quads:[
+    {n:'האק סקוואט',t:'מורכב',s:4,r:'6-8',rest:'2',ind:{glutes:.5,hamstrings:.3}},
+    {n:'סקוואט בסמית',t:'מורכב',s:'3(1ח)',r:'10',rest:'2',ind:{glutes:.5,hamstrings:.3}},
+    {n:'לאנצים בהליכה עם משקולות',t:'מורכב',s:3,r:'10 (כל רגל)',rest:'-',ind:{glutes:.5}},
+    {n:'פשיטת ברך רגל רגל',t:'בידוד',s:3,r:'15',rest:'1',ind:{}},
+    {n:'לג-פרס',t:'מורכב',s:4,r:'10-12',rest:'1.5',ind:{glutes:.3,hamstrings:.2}},
+    {n:'סגירת רגליים (Hip Adduction)',t:'בידוד',s:3,r:'15-16',rest:'1',ind:{}},
+  ],
+  hamstrings:[
+    {n:'RDL (דדליפט רומני)',t:'מורכב',s:'4(1ח)',r:'6-8',rest:'2',ind:{glutes:.5}},
+    {n:'כפיפת ברך בשכיבה',t:'בידוד',s:3,r:'12-15',rest:'1',ind:{}},
+    {n:'כפיפת ברך בישיבה',t:'בידוד',s:4,r:'15',rest:'1',ind:{}},
+    {n:'Stiff Leg Deadlift (רגליים ישרות)',t:'מורכב',s:3,r:'10',rest:'2',ind:{glutes:.5}},
+  ],
+  glutes:[
+    {n:'היפ-תראסט עם מוט',t:'מורכב',s:'4(1ח)',r:'12-15',rest:'1.5',ind:{hamstrings:.5}},
+    {n:'גלוט-ברידג׳ עם פלייט',t:'מורכב',s:3,r:'15-20',rest:'1',ind:{hamstrings:.3}},
+    {n:'בולגרי ספליט סקוואט',t:'מורכב',s:3,r:'12-15 (כ"ר)',rest:'1',ind:{quads:.5,hamstrings:.3}},
+    {n:'Cable Pull-Through',t:'מורכב',s:3,r:'15',rest:'1',ind:{hamstrings:.3}},
+    {n:'פתיחת רגליים — מכונה (Hip Abduction)',t:'בידוד',s:4,r:'15-20',rest:'1',ind:{}},
+    {n:'כבל קיקבק — ישבן (כל רגל)',t:'בידוד',s:3,r:'15 (כ"ר)',rest:'1',ind:{}},
+    {n:'בעיטת חמור עם כבל (כל רגל)',t:'בידוד',s:3,r:'15 (כ"ר)',rest:'1',ind:{}},
+    {n:'היפ-תראסט במכונה (כל צד)',t:'מורכב',s:3,r:'15',rest:'1.5',ind:{hamstrings:.5}},
+    {n:'פתיחת ירכיים עם גומייה — עמידה',t:'בידוד',s:3,r:'20',rest:'1',ind:{}},
+  ],
+  calves:[
+    {n:'תאומים בעמידה',t:'בידוד',s:4,r:'12-18',rest:'1',ind:{}},
+    {n:'תאומים בלחיצת רגליים',t:'בידוד',s:3,r:'15',rest:'1',ind:{}},
+    {n:'תאומים בישיבה (Seated)',t:'בידוד',s:3,r:'15-20',rest:'1',ind:{}},
+  ],
+  abs:[
+    {n:'מכונה של בטן',t:'בידוד',s:3,r:'15',rest:'1',ind:{}},
+    {n:'הרמת רגליים למעלה',t:'בידוד',s:3,r:'15',rest:'1.5',ind:{}},
+    {n:'בטן סטטי — פלאנק',t:'בידוד',s:3,r:'דקה וחצי',rest:'1',ind:{}},
+    {n:'כפיפות בטן במכונה',t:'בידוד',s:3,r:'15',rest:'1.5',ind:{}},
+    {n:'Dead Bug',t:'בידוד',s:3,r:'10 (כ"צ)',rest:'1',ind:{}},
+    {n:'Pallof Press בכבל',t:'בידוד',s:3,r:'12',rest:'1',ind:{}},
+  ],
+};
+
+// תרגילים ייעודיים לנשים — דגש ישבן ורגליים
+const EX_F={
+  glutes:[
+    {n:'היפ-תראסט עם מוט — תרגיל המלך',t:'מורכב',s:'4(1ח)',r:'12-15',rest:'1.5',ind:{hamstrings:.5}},
+    {n:'גלוט-ברידג׳ עם פלייט',t:'מורכב',s:3,r:'15-20',rest:'1',ind:{hamstrings:.3}},
+    {n:'בולגרי ספליט סקוואט',t:'מורכב',s:3,r:'12-15 (כ"ר)',rest:'1',ind:{quads:.5,hamstrings:.3}},
+    {n:'Cable Pull-Through',t:'מורכב',s:3,r:'15',rest:'1',ind:{hamstrings:.3}},
+    {n:'היפ-תראסט במכונה (כל צד)',t:'מורכב',s:3,r:'15',rest:'1.5',ind:{hamstrings:.5}},
+    {n:'פתיחת רגליים — מכונה (Hip Abduction)',t:'בידוד',s:4,r:'15-20',rest:'1',ind:{}},
+    {n:'כבל קיקבק — ישבן (כ"ר)',t:'בידוד',s:3,r:'15 (כ"ר)',rest:'1',ind:{}},
+    {n:'בעיטת חמור עם כבל (כ"ר)',t:'בידוד',s:3,r:'15 (כ"ר)',rest:'1',ind:{}},
+    {n:'פתיחת ירכיים עם גומייה — עמידה',t:'בידוד',s:3,r:'20',rest:'1',ind:{}},
+    {n:'ראנג׳ קרטסי עם משקולות',t:'מורכב',s:3,r:'12 (כ"ר)',rest:'1',ind:{quads:.3}},
+  ],
+  hamstrings:[
+    {n:'RDL (דדליפט רומני) עם מוט',t:'מורכב',s:'4(1ח)',r:'10-12',rest:'2',ind:{glutes:.5}},
+    {n:'Stiff Leg Deadlift (רגליים ישרות)',t:'מורכב',s:3,r:'12',rest:'2',ind:{glutes:.5}},
+    {n:'כפיפת ברך בשכיבה',t:'בידוד',s:3,r:'12-15',rest:'1',ind:{}},
+    {n:'כפיפת ברך בישיבה',t:'בידוד',s:4,r:'15',rest:'1',ind:{}},
+    {n:'Nordic Curl',t:'מורכב',s:3,r:'6-8',rest:'2',ind:{}},
+    {n:'Good Morning עם מוט',t:'מורכב',s:3,r:'12',rest:'1.5',ind:{glutes:.3}},
+  ],
+  quads:[
+    {n:'האק סקוואט',t:'מורכב',s:4,r:'10-12',rest:'2',ind:{glutes:.3,hamstrings:.2}},
+    {n:'סקוואט בסמית',t:'מורכב',s:'3(1ח)',r:'12',rest:'2',ind:{glutes:.5,hamstrings:.3}},
+    {n:'סקוואט סומו עם קטלבל',t:'מורכב',s:3,r:'15',rest:'1.5',ind:{glutes:.5}},
+    {n:'עלייה על ספסל עם משקולות',t:'מורכב',s:3,r:'12 (כ"ר)',rest:'1',ind:{glutes:.5}},
+    {n:'לאנצ׳ים בהליכה עם משקולות',t:'מורכב',s:3,r:'12 (כ"ר)',rest:'1',ind:{glutes:.5}},
+    {n:'לג-פרס',t:'מורכב',s:4,r:'12-15',rest:'1.5',ind:{glutes:.3,hamstrings:.2}},
+    {n:'פשיטת ברך רגל רגל',t:'בידוד',s:3,r:'15',rest:'1',ind:{}},
+    {n:'סגירת רגליים (Hip Adduction)',t:'בידוד',s:3,r:'15-20',rest:'1',ind:{}},
+  ],
+  back:[
+    {n:'פולי עליון אחיזה רחבה',t:'מורכב',s:4,r:'10-12',rest:'1',ind:{biceps:.5}},
+    {n:'חתירה בישיבה עם כבל',t:'מורכב',s:3,r:'12',rest:'1',ind:{biceps:.5}},
+    {n:'חתירה עם דמבל (Dumbbell Row)',t:'מורכב',s:3,r:'10-12 (כ"ר)',rest:'1',ind:{biceps:.5}},
+    {n:'מתח (עם עזרה אם צריך)',t:'מורכב',s:3,r:'כשל',rest:'1.5',ind:{biceps:.5}},
+    {n:'פולי עליון צר (רוחב כתפיים)',t:'מורכב',s:3,r:'12',rest:'1.5',ind:{biceps:.5}},
+    {n:'חתירה על ספסל שיפוע (Chest-Supported Row)',t:'מורכב',s:3,r:'12',rest:'1',ind:{biceps:.3}},
+  ],
+  shoulders:[
+    {n:'פייס-פול בכבל',t:'בידוד',s:4,r:'15',rest:'1',ind:{}},
+    {n:'פרפר הפוך — הרחקה אופקית',t:'בידוד',s:4,r:'15',rest:'1',ind:{}},
+    {n:'הרחקת כתפיים עם משקולות',t:'בידוד',s:3,r:'12-15',rest:'1',ind:{}},
+    {n:'לחיצת כתפיים קלה במכונה',t:'מורכב',s:3,r:'12',rest:'1.5',ind:{triceps:.3}},
+    {n:'הרחקת כתף על ספסל עם משקולות',t:'בידוד',s:3,r:'15',rest:'1',ind:{}},
+  ],
+  chest:[
+    {n:'לחיצת חזה עליון עם משקולות',t:'מורכב',s:3,r:'12',rest:'1.5',ind:{triceps:.5,shoulders:.3}},
+    {n:'פרפר מכונה (Pec Deck)',t:'בידוד',s:3,r:'12-15',rest:'1',ind:{}},
+    {n:'פרפר בכבלים מלמעלה',t:'בידוד',s:3,r:'12',rest:'1',ind:{}},
+    {n:'שכיבות-שמש (Push-Up)',t:'מורכב',s:3,r:'כשל',rest:'1',ind:{triceps:.5}},
+  ],
+  triceps:[
+    {n:'פשיטת מרפק כבל מלמטה',t:'בידוד',s:3,r:'12-15',rest:'1',ind:{}},
+    {n:'פשיטת מרפק כבל מעל הראש',t:'בידוד',s:3,r:'12-15',rest:'1',ind:{}},
+    {n:'קיק-באק עם דמבל',t:'בידוד',s:2,r:'12-15',rest:'1',ind:{}},
+  ],
+  biceps:[
+    {n:'כפיפת מרפק עם דמבל (Hammer Curl)',t:'בידוד',s:3,r:'12-15',rest:'1',ind:{}},
+    {n:'כפיפת מרפק בכבל',t:'בידוד',s:3,r:'15',rest:'1',ind:{}},
+    {n:'כפיפת מרפק בשיפוע 60° על ספסל יד יד',t:'בידוד',s:3,r:'12-15',rest:'1',ind:{}},
+  ],
+  calves:[
+    {n:'תאומים בעמידה',t:'בידוד',s:4,r:'15-20',rest:'1',ind:{}},
+    {n:'תאומים בישיבה (Seated)',t:'בידוד',s:3,r:'15-20',rest:'1',ind:{}},
+  ],
+  abs:[
+    {n:'בטן סטטי — פלאנק',t:'בידוד',s:3,r:'דקה',rest:'1',ind:{}},
+    {n:'Dead Bug',t:'בידוד',s:3,r:'10 (כ"צ)',rest:'1',ind:{}},
+    {n:'הרמת רגליים למעלה',t:'בידוד',s:3,r:'15',rest:'1',ind:{}},
+    {n:'Pallof Press בכבל',t:'בידוד',s:3,r:'12',rest:'1',ind:{}},
+    {n:'כפיפות בטן במכונה',t:'בידוד',s:3,r:'15',rest:'1',ind:{}},
+  ],
+};
+
+const WARMUP_EX={n:'הליכה לאחור — 10 דקות חימום',t:'חימום'};
+const WARMUP_HOME={n:'חימום דינמי 8 דקות — קפיצות מקום + סיבובי ירכיים + זרועות + Leg Swing',t:'חימום'};
+
+const SPLITS={
+  male:{
+    2:{
+      full:{
+        name:'פול-באדי × 2',icon:'🔄',
+        desc:'כל אימון עובד על כל קבוצות השריר. מתאים מאוד למתחילים ולמי שרוצה תדירות גבוהה.',
+        badge:'מומלץ למתחיל',
+        days:[
+          {lbl:'פול-באדי A',order:['chest','back','shoulders','quads','hamstrings','glutes','calves','abs'],m:{chest:1,back:1,shoulders:1,quads:1,hamstrings:1,glutes:1,calves:1,abs:1},warmup:true},
+          {lbl:'פול-באדי B',order:['back','chest','shoulders','hamstrings','quads','glutes','calves','abs'],m:{back:1,chest:1,shoulders:1,hamstrings:1,quads:1,glutes:1,calves:1,abs:1},warmup:true},
+        ]},
+    },
+    3:{
+      post_ant_full:{
+        name:'שרשרת אחורית / קדמית / פול-באדי',icon:'⛓️',
+        desc:'יום שרירי משיכה (גב, ישבן, המסטרינג), יום שרירי דחיפה (חזה, ארבע ראשי, כתפיים), ויום גוף מלא.',
+        badge:'הפיצול של אביאל',
+        days:[
+          {lbl:'שרשרת אחורית',order:['back','hamstrings','glutes','biceps','calves','abs'],m:{back:3,hamstrings:2,glutes:1,biceps:2,calves:1,abs:1},warmup:true},
+          {lbl:'שרשרת קדמית',order:['chest','quads','shoulders','triceps','abs'],m:{chest:3,quads:2,shoulders:2,triceps:2,abs:1}},
+          {lbl:'פול-באדי',order:['chest','back','shoulders','quads','hamstrings','glutes','calves','abs'],m:{chest:1,back:1,shoulders:1,quads:1,hamstrings:1,glutes:1,calves:1,abs:1},warmup:true},
+        ]},
+      full_x3:{
+        name:'פול-באדי × 3',icon:'🔄',
+        desc:'שלושה אימוני גוף מלא בגרסאות A/B/C. תדירות גבוהה מאוד לכל שריר.',
+        badge:'תדירות גבוהה',
+        days:[
+          {lbl:'פול-באדי A',order:['chest','back','shoulders','quads','hamstrings','glutes','calves','abs'],m:{chest:1,back:1,shoulders:1,quads:1,hamstrings:1,glutes:1,calves:1,abs:1},warmup:true},
+          {lbl:'פול-באדי B',order:['back','chest','shoulders','hamstrings','quads','glutes','calves','abs'],m:{back:1,chest:1,shoulders:1,hamstrings:1,quads:1,glutes:1,calves:1,abs:1},warmup:true},
+          {lbl:'פול-באדי C',order:['shoulders','chest','back','quads','hamstrings','glutes','calves','abs'],m:{shoulders:1,chest:1,back:1,quads:1,hamstrings:1,glutes:1,calves:1,abs:1},warmup:true},
+        ]},
+    },
+    4:{
+      post_ant_ab:{
+        name:'שרשרת אחורית / קדמית × 2 (A/B שונה)',icon:'⛓️',
+        desc:'A = דגש גב + המסטרינג. B = דגש ישבן + כתפיים. כל סשן מרגיש שונה.',
+        badge:'הפיצול של אביאל',
+        days:[
+          {lbl:'שרשרת אחורית A — דגש גב',order:['back','hamstrings','glutes','biceps','calves','abs'],m:{back:3,hamstrings:2,glutes:1,biceps:2,calves:1,abs:1},warmup:true},
+          {lbl:'שרשרת קדמית A — דגש חזה',order:['chest','quads','shoulders','triceps','abs'],m:{chest:3,quads:2,shoulders:2,triceps:2,abs:1}},
+          {lbl:'שרשרת אחורית B — דגש ישבן',order:['glutes','back','hamstrings','biceps','calves','abs'],m:{glutes:2,back:2,hamstrings:2,biceps:1,calves:1,abs:1},warmup:true},
+          {lbl:'שרשרת קדמית B — דגש כתפיים',order:['shoulders','chest','quads','triceps','abs'],m:{shoulders:3,chest:2,quads:2,triceps:1,abs:1}},
+        ]},
+      ul:{
+        name:'עליון / תחתון × 2',icon:'🔝',
+        desc:'A = דגש חזה + ארבע ראשי. B = דגש גב + ישבן. פלגים מתחלפים יום יום.',
+        badge:'קלאסי ויעיל',
+        days:[
+          {lbl:'עליון A — דגש חזה',order:['chest','back','shoulders','triceps','biceps','abs'],m:{chest:3,back:2,shoulders:1,triceps:1,biceps:1,abs:1}},
+          {lbl:'תחתון A — דגש ארבע ראשי',order:['quads','hamstrings','glutes','calves','abs'],m:{quads:3,hamstrings:1,glutes:1,calves:1,abs:1},warmup:true},
+          {lbl:'עליון B — דגש גב',order:['back','chest','shoulders','biceps','triceps','abs'],m:{back:3,chest:2,shoulders:2,biceps:2,triceps:1,abs:1}},
+          {lbl:'תחתון B — דגש ישבן + המסטרינג',order:['glutes','hamstrings','quads','calves','abs'],m:{glutes:2,hamstrings:2,quads:2,calves:1,abs:1},warmup:true},
+        ]},
+    },
+    5:{
+      chain_x2_full:{
+        name:'שרשרת × 2 + פול-באדי',icon:'⛓️',
+        desc:'שרשרת אחורית A/B + שרשרת קדמית A/B + יום גוף מלא. כל שריר עובד פעמיים בשבוע בנפח גבוה.',
+        badge:'מומלץ ל-5 ימים',
+        days:[
+          {lbl:'שרשרת אחורית A — דגש גב',order:['back','hamstrings','glutes','biceps','calves','abs'],m:{back:3,hamstrings:2,glutes:1,biceps:2,calves:1,abs:1},warmup:true},
+          {lbl:'שרשרת קדמית A — דגש חזה',order:['chest','quads','shoulders','triceps','abs'],m:{chest:3,quads:2,shoulders:2,triceps:2,abs:1}},
+          {lbl:'שרשרת אחורית B — דגש ישבן',order:['glutes','back','hamstrings','biceps','calves','abs'],m:{glutes:2,back:2,hamstrings:2,biceps:1,calves:1,abs:1},warmup:true},
+          {lbl:'שרשרת קדמית B — דגש כתפיים',order:['shoulders','chest','quads','triceps','abs'],m:{shoulders:3,chest:2,quads:2,triceps:1,abs:1}},
+          {lbl:'פול-באדי — שיפור כללי',order:['back','chest','shoulders','quads','hamstrings','glutes','calves','abs'],m:{back:1,chest:1,shoulders:1,quads:1,hamstrings:1,glutes:1,calves:1,abs:1},warmup:true},
+        ]},
+      ul_dynamic:{
+        name:'עליון / תחתון × 2 + יום דגש',icon:'⭐',
+        desc:'ארבעה אימוני עליון/תחתון A/B ויום חמישי שמותאם אוטומטית לשרירים החלשים שלך.',
+        badge:'יום דגש דינמי',
+        hasDynamicDay:true,
+        days:[
+          {lbl:'עליון A — דגש חזה',order:['chest','back','shoulders','triceps','biceps','abs'],m:{chest:3,back:2,shoulders:1,triceps:1,biceps:1,abs:1}},
+          {lbl:'תחתון A — דגש ארבע ראשי',order:['quads','hamstrings','glutes','calves','abs'],m:{quads:3,hamstrings:1,glutes:1,calves:1,abs:1},warmup:true},
+          {lbl:'עליון B — דגש גב',order:['back','chest','shoulders','biceps','triceps','abs'],m:{back:3,chest:2,shoulders:2,biceps:2,triceps:1,abs:1}},
+          {lbl:'תחתון B — דגש ישבן + המסטרינג',order:['glutes','hamstrings','quads','calves','abs'],m:{glutes:2,hamstrings:2,quads:2,calves:1,abs:1},warmup:true},
+          {lbl:'יום דגש — מחושב לפי שרירים חלשים',order:['shoulders','biceps','triceps','abs'],m:{shoulders:3,biceps:2,triceps:2,abs:1}},
+        ]},
+    },
+    6:{
+      chain_x3:{
+        name:'שרשרת × 3 (אחורית / קדמית / פול-באדי × 2)',icon:'⛓️',
+        desc:'שרשרת אחורית + שרשרת קדמית + פול-באדי, ואז חוזר — A ו-B שונים. נפח שיא.',
+        badge:'נפח מקסימלי',
+        days:[
+          {lbl:'שרשרת אחורית A — דגש גב',order:['back','hamstrings','glutes','biceps','calves','abs'],m:{back:3,hamstrings:2,glutes:1,biceps:2,calves:1,abs:1},warmup:true},
+          {lbl:'שרשרת קדמית A — דגש חזה',order:['chest','quads','shoulders','triceps','abs'],m:{chest:3,quads:2,shoulders:2,triceps:2,abs:1}},
+          {lbl:'פול-באדי A',order:['back','chest','shoulders','quads','hamstrings','glutes','calves','abs'],m:{back:1,chest:1,shoulders:1,quads:1,hamstrings:1,glutes:1,calves:1,abs:1},warmup:true},
+          {lbl:'שרשרת אחורית B — דגש ישבן',order:['glutes','back','hamstrings','biceps','calves','abs'],m:{glutes:2,back:2,hamstrings:2,biceps:1,calves:1,abs:1},warmup:true},
+          {lbl:'שרשרת קדמית B — דגש כתפיים',order:['shoulders','chest','quads','triceps','abs'],m:{shoulders:3,chest:2,quads:2,triceps:1,abs:1}},
+          {lbl:'פול-באדי B',order:['chest','back','shoulders','quads','hamstrings','glutes','calves','abs'],m:{chest:1,back:1,shoulders:1,quads:1,hamstrings:1,glutes:1,calves:1,abs:1},warmup:true},
+        ]},
+      abc_x2:{
+        name:'Push / Pull / Legs × 2',icon:'🔥',
+        desc:'הפיצול הקלאסי לספורטאים מתקדמים. כל שריר עובד פעמיים בשבוע בנפח גבוה.',
+        badge:'ספורטאים מתקדמים',
+        days:[
+          {lbl:'דחיפה 1 — דגש חזה',order:['chest','shoulders','triceps','abs'],m:{chest:4,shoulders:2,triceps:2,abs:1}},
+          {lbl:'משיכה 1 — דגש גב',order:['back','biceps','abs'],m:{back:4,biceps:3,abs:1}},
+          {lbl:'רגליים 1 — דגש ארבע ראשי',order:['quads','hamstrings','glutes','calves','abs'],m:{quads:3,hamstrings:1,glutes:1,calves:1,abs:1},warmup:true},
+          {lbl:'דחיפה 2 — דגש כתפיים',order:['shoulders','chest','triceps','abs'],m:{shoulders:3,chest:2,triceps:2,abs:1}},
+          {lbl:'משיכה 2 — דגש כתפיים אחוריות + יד',order:['back','shoulders','biceps','abs'],m:{back:3,shoulders:1,biceps:2,abs:1}},
+          {lbl:'רגליים 2 — דגש ישבן + המסטרינג',order:['glutes','hamstrings','quads','calves','abs'],m:{glutes:2,hamstrings:2,quads:2,calves:1,abs:1},warmup:true},
+        ]},
+    },
+  },
+  female:{
+    2:{lu:{
+      name:'תחתון (ישבן) / עליון',icon:'🍑',
+      desc:'יום תחתון עם 3 תרגילי ישבן + רגליים, ויום עליון. מתאים לנשים עם לוח עמוס.',
+      badge:'מומלץ למתחילה',
+      female:true,
+      days:[
+        {lbl:'תחתון — היפ-תראסט + ישבן + רגליים',order:['glutes','hamstrings','quads','calves','abs'],m:{glutes:3,hamstrings:2,quads:1,calves:1,abs:1},warmup:true},
+        {lbl:'עליון — גב + כתפיים + זרועות',order:['back','shoulders','triceps','biceps','abs'],m:{back:2,shoulders:2,triceps:1,biceps:1,abs:1}},
+      ]}},
+    3:{
+      lul:{
+        name:'תחתון / עליון / תחתון (דגש ישבן)',icon:'🍑',
+        desc:'שני אימוני תחתון עם דגש ישבן שונה — A מיקוד היפ-תראסט, B מיקוד ארבע-ראשי. אימון עליון באמצע.',
+        badge:'הכי פופולרי לנשים',
+        female:true,
+        days:[
+          {lbl:'תחתון A — ישבן + ירכיים אחוריות',order:['glutes','hamstrings','calves','abs'],m:{glutes:3,hamstrings:2,calves:1,abs:1},warmup:true},
+          {lbl:'עליון — גב + כתפיים + זרועות',order:['back','shoulders','triceps','biceps','abs'],m:{back:3,shoulders:2,triceps:1,biceps:1,abs:1}},
+          {lbl:'תחתון B — ישבן + ארבע-ראשי',order:['glutes','quads','hamstrings','calves','abs'],m:{glutes:2,quads:3,hamstrings:1,calves:1,abs:1},warmup:true},
+        ]},
+      full_glute:{
+        name:'פול-באדי עם דגש ישבן × 3',icon:'🔄',
+        desc:'כל אימון מתחיל בבלוק ישבן (היפ-תראסט + קיקבק) ואז ממשיך לגוף מלא.',
+        badge:'תדירות גבוהה לישבן',
+        female:true,
+        days:[
+          {lbl:'פול-באדי A — ישבן + גב + רגליים',order:['glutes','back','hamstrings','shoulders','abs'],m:{glutes:2,back:2,hamstrings:2,shoulders:1,abs:1},warmup:true},
+          {lbl:'פול-באדי B — ישבן + חזה + ארבע-ראשי',order:['glutes','quads','chest','biceps','abs'],m:{glutes:2,quads:2,chest:1,biceps:1,abs:1},warmup:true},
+          {lbl:'פול-באדי C — ישבן + כתפיים + core',order:['glutes','hamstrings','shoulders','triceps','abs'],m:{glutes:2,hamstrings:1,shoulders:2,triceps:1,abs:1},warmup:true},
+        ]},
+    },
+    4:{
+      lulu_glute:{
+        name:'תחתון / עליון × 2 (ישבן בכל אימון תחתון)',icon:'🍑',
+        desc:'A = דגש ישבן + המסטרינג. B = דגש ישבן + ארבע-ראשי. עליון A = גב, עליון B = כתפיים.',
+        badge:'הכי מומלץ ל-4 ימים',
+        female:true,
+        days:[
+          {lbl:'תחתון A — ישבן + ירכיים אחוריות',order:['glutes','hamstrings','calves','abs'],m:{glutes:3,hamstrings:2,calves:1,abs:1},warmup:true},
+          {lbl:'עליון A — גב + ביצפס + כתפיים אחוריות',order:['back','shoulders','biceps','abs'],m:{back:3,shoulders:2,biceps:1,abs:1}},
+          {lbl:'תחתון B — ישבן + ארבע-ראשי',order:['glutes','quads','hamstrings','calves','abs'],m:{glutes:2,quads:3,hamstrings:1,calves:1,abs:1},warmup:true},
+          {lbl:'עליון B — כתפיים + חזה קל + טריצפס',order:['shoulders','chest','triceps','biceps','abs'],m:{shoulders:2,chest:1,triceps:1,biceps:1,abs:1}},
+        ]},
+    },
+    5:{
+      lulul_glute:{
+        name:'L / U / L / U / L — 3 אימוני ישבן',icon:'⭐',
+        desc:'שלושה אימוני תחתון ושני עליון — כל אימון תחתון עם דגש ישבן שונה.',
+        badge:'מומלץ ל-5 ימים',
+        female:true,
+        hasDynamicDay:true,
+        days:[
+          {lbl:'תחתון A — ישבן + ירכיים אחוריות',order:['glutes','hamstrings','calves','abs'],m:{glutes:3,hamstrings:2,calves:1,abs:1},warmup:true},
+          {lbl:'עליון A — גב + ביצפס + כתפיים',order:['back','shoulders','biceps','abs'],m:{back:3,shoulders:2,biceps:1,abs:1}},
+          {lbl:'תחתון B — ישבן + ארבע-ראשי',order:['glutes','quads','hamstrings','calves','abs'],m:{glutes:2,quads:3,hamstrings:1,calves:1,abs:1},warmup:true},
+          {lbl:'עליון B — כתפיים + חזה + טריצפס',order:['shoulders','chest','triceps','abs'],m:{shoulders:2,chest:1,triceps:1,abs:1}},
+          {lbl:'תחתון C — ישבן מלא',order:['glutes','hamstrings','quads','abs'],m:{glutes:3,hamstrings:1,quads:1,abs:1},warmup:true},
+        ]},
+    },
+    6:{
+      lululu_glute:{
+        name:'L / U × 3 — ישבן בכל אימון תחתון',icon:'🔥',
+        desc:'שלושה אימוני תחתון עם דגשי ישבן שונים + שלושה עליון. נפח מקסימלי.',
+        badge:'6 ימים',
+        female:true,
+        days:[
+          {lbl:'תחתון A — ישבן + המסטרינג',order:['glutes','hamstrings','calves','abs'],m:{glutes:3,hamstrings:2,calves:1,abs:1},warmup:true},
+          {lbl:'עליון A — גב + ביצפס',order:['back','biceps','abs'],m:{back:3,biceps:2,abs:1}},
+          {lbl:'תחתון B — ישבן + ארבע-ראשי',order:['glutes','quads','hamstrings','calves','abs'],m:{glutes:2,quads:3,hamstrings:1,calves:1,abs:1},warmup:true},
+          {lbl:'עליון B — כתפיים + טריצפס + חזה',order:['shoulders','chest','triceps','abs'],m:{shoulders:2,chest:1,triceps:1,abs:1}},
+          {lbl:'תחתון C — ישבן מלא + core',order:['glutes','hamstrings','quads','abs'],m:{glutes:3,hamstrings:1,quads:1,abs:1},warmup:true},
+          {lbl:'עליון C — גב עליון + כתפיים',order:['back','shoulders','biceps','abs'],m:{back:2,shoulders:2,biceps:1,abs:1}},
+        ]},
+    },
+  },
+};
+
+// ══════════════════════════════════════
+//  WIZARD NAVIGATION
+// ══════════════════════════════════════
+function selectOpt(el, key){
+  const group=el.closest('.opt-grid,.step');
+  group.querySelectorAll('.opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  S[key]=el.dataset.val;
+  checkStepReady();
+}
+
+function checkStepReady(){
+  const btn=document.getElementById('nextBtn'+currentStep);
+  if(!btn) return;
+  let ready=false;
+  if(currentStep===0) ready=!!(document.getElementById('inp_name').value.trim()&&document.getElementById('inp_phone').value.trim());
+  else if(currentStep===1) ready=!!S.location;
+  else if(currentStep===2) ready=!!S.days;
+  else if(currentStep===3) ready=!!S.gender;
+  else if(currentStep===4) ready=true;
+  else if(currentStep===5) ready=true;
+  btn.disabled=!ready;
+}
+
+function nextStep(){
+  if(currentStep===0){
+    S.name=document.getElementById('inp_name').value.trim();
+    S.phone=document.getElementById('inp_phone').value.trim();
+  }
+  goToStep(currentStep+1);
+}
+
+function showHomeEquip(){
+  document.getElementById('homeEquipWrap').style.display='block';
+}
+
+function buildFocusOpts(){
+  const container=document.getElementById('focusOpts');
+  container.innerHTML='';
+  const opts=S.gender==='male'?[
+    {k:'chest_shoulders',icon:'💪',l:'חזה וכתפיים',d:'פלג עליון קדמי — מסה ועיצוב'},
+    {k:'back_arms',icon:'🦾',l:'גב וידיים',d:'רוחב + עובי גב, יד קדמית ואחורית'},
+    {k:'legs_core',icon:'🦵',l:'רגליים וליבה',d:'כוח תחתון + ליבה יציבה'},
+  ]:[
+    {k:'glutes_thighs',icon:'🍑',l:'ישבן וירכיים',d:'עיצוב ישבן + ירכיים'},
+    {k:'abs_core',icon:'✨',l:'בטן וליבה',d:'שכבות בטן + יציבות ליבה'},
+    {k:'upper_sculpt',icon:'💃',l:'פלג עליון מעוצב',d:'כתפיים, גב עליון, זרועות'},
+  ];
+  opts.forEach(o=>{
+    const div=document.createElement('div');
+    div.className='opt';div.dataset.val=o.k;
+    div.style.cssText='text-align:right;display:flex;gap:14px;align-items:center;margin-bottom:12px';
+    div.innerHTML=`<span style="font-size:2rem;flex-shrink:0">${o.icon}</span><div><div class="opt-label">${o.l}</div><div class="opt-desc">${o.d}</div></div>`;
+    div.onclick=()=>{
+      container.querySelectorAll('.opt').forEach(x=>x.classList.remove('selected'));
+      div.classList.add('selected');
+      S.focusKey=o.k;
+      checkStepReady();
+    };
+    container.appendChild(div);
+  });
+}
+function prevStep(){ goToStep(currentStep-1); }
+
+let _goingBack=false;
+function goToStep(n){
+  _goingBack=n<currentStep;
+  const old=document.getElementById('step'+currentStep);
+  old.classList.remove('active');
+  currentStep=n;
+  const next=document.getElementById('step'+currentStep);
+  next.classList.toggle('slide-back',_goingBack);
+  next.classList.add('active');
+  updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+  checkStepReady();
+}
+
+function updateProgress(){
+  for(let i=0;i<TOTAL_STEPS;i++){
+    const c=document.getElementById('sc'+i);
+    if(!c) continue;
+    c.classList.remove('active','done');
+    const num=c.querySelector('.sc-num');
+    if(i<currentStep){
+      c.classList.add('done');
+      if(num) num.textContent='✓';
+    } else {
+      if(num) num.textContent=String(i+1);
+      if(i===currentStep) c.classList.add('active');
+    }
+  }
+  for(let i=0;i<TOTAL_STEPS-1;i++){
+    const f=document.getElementById('sf'+i);
+    if(f) f.style.width=(i<currentStep?'100%':'0%');
+  }
+  const meta=document.getElementById('stepMeta');
+  if(meta) meta.textContent='שלב '+(currentStep+1)+' מתוך '+TOTAL_STEPS;
+}
+
+function countUp(el,target,dur){
+  let start=null;
+  const step=ts=>{
+    if(!start) start=ts;
+    const p=Math.min((ts-start)/dur,1);
+    el.textContent=Math.round(p*target);
+    if(p<1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function toggleDay(card){
+  const isOpen=card.classList.contains('open');
+  document.querySelectorAll('.day-card.open').forEach(c=>c.classList.remove('open'));
+  if(!isOpen) card.classList.add('open');
+}
+
+// ══════════════════════════════════════
+//  SPLIT OPTIONS BUILDER
+// ══════════════════════════════════════
+function buildSplitOpts(){
+  const n=parseInt(S.days);
+  const g=S.gender;
+  const container=document.getElementById('splitOpts');
+  container.innerHTML='';
+  const splits=SPLITS[g][n];
+  if(!splits){container.innerHTML='<p style="color:var(--text2)">לא נמצאו חלוקות</p>';return;}
+  Object.entries(splits).forEach(([key,sp])=>{
+    const div=document.createElement('div');
+    div.className='split-opt';div.dataset.val=key;
+    div.style.marginBottom='12px';
+    div.innerHTML=`
+      <div class="split-opt-icon">${sp.icon||'📋'}</div>
+      <div class="split-opt-body">
+        <div class="split-opt-name">${sp.name}</div>
+        <div class="split-opt-desc">${sp.desc}</div>
+        ${sp.badge?`<div class="split-opt-badge">${sp.badge}</div>`:''}
+      </div>`;
+    div.onclick=()=>selectSplit(key,sp);
+    container.appendChild(div);
+    // auto-select first
+    if(Object.keys(splits)[0]===key) setTimeout(()=>{div.click();},0);
+  });
+}
+
+// ══════════════════════════════════════
+//  MUSCLE CHIPS INIT
+// ══════════════════════════════════════
+function initMuscleChips(){
+  const g=document.getElementById('muscleGrid');
+  g.innerHTML='';
+  MK.forEach(k=>{
+    const ch=document.createElement('div');
+    ch.className='muscle-chip';ch.dataset.m=k;
+    ch.textContent=MN[k];
+    ch.onclick=()=>toggleMuscle(ch);
+    g.appendChild(ch);
+  });
+}
+function toggleMuscle(el){
+  const checked=document.querySelectorAll('.muscle-chip.selected');
+  if(!el.classList.contains('selected')&&checked.length>=2) return;
+  el.classList.toggle('selected');
+}
+function getEM(){return[...document.querySelectorAll('.muscle-chip.selected')].map(c=>c.dataset.m)}
+
+// ── INJURY CHIPS ──
+const INJURY_ZONES=[
+  {k:'shoulder',l:'כתף',blocks:['shoulders']},
+  {k:'knee',l:'ברך',blocks:['quads','hamstrings','calves']},
+  {k:'lower_back',l:'גב תחתון',blocks:['back']},
+  {k:'elbow',l:'מרפק',blocks:['biceps','triceps']},
+  {k:'wrist',l:'שורש כף יד',blocks:['chest','biceps','triceps']},
+  {k:'hip',l:'מפרק ירך',blocks:['glutes','hamstrings']},
+  {k:'neck',l:'צוואר',blocks:['shoulders','back']},
+];
+// map: muscle → injury keys that affect it
+const MUSCLE_INJURY_MAP={};
+INJURY_ZONES.forEach(z=>z.blocks.forEach(m=>{
+  if(!MUSCLE_INJURY_MAP[m]) MUSCLE_INJURY_MAP[m]=[];
+  MUSCLE_INJURY_MAP[m].push(z.k);
+}));
+
+function initInjuryChips(){
+  const g=document.getElementById('injuryGrid');
+  g.innerHTML='';
+  INJURY_ZONES.forEach(z=>{
+    const ch=document.createElement('div');
+    ch.className='muscle-chip injury-chip';ch.dataset.inj=z.k;
+    ch.textContent='⚠️ '+z.l;
+    ch.onclick=()=>ch.classList.toggle('selected');
+    g.appendChild(ch);
+  });
+}
+function getInjuries(){return[...document.querySelectorAll('.injury-chip.selected')].map(c=>c.dataset.inj)}
+// returns blocked muscle groups given selected injury keys
+function blockedMuscles(injKeys){
+  const blocked=new Set();
+  INJURY_ZONES.filter(z=>injKeys.includes(z.k)).forEach(z=>z.blocks.forEach(m=>blocked.add(m)));
+  return blocked;
+}
+
+// ══════════════════════════════════════
+//  BUILD PLAN
+// ══════════════════════════════════════
+function getDynamicEmphasisDay(em){
+  const lowerMuscles=['quads','hamstrings','glutes','calves'];
+  const hasLower=em.some(m=>lowerMuscles.includes(m));
+  const hasBack=em.includes('back');
+  const hasChest=em.includes('chest');
+  const hasShoulder=em.includes('shoulders');
+  const hasBicep=em.includes('biceps');
+  const hasTricep=em.includes('triceps');
+
+  if(hasLower){
+    const primary=em.filter(m=>lowerMuscles.includes(m));
+    const order=[...primary,...lowerMuscles.filter(m=>!primary.includes(m)),'abs'];
+    const m={abs:1};
+    order.filter(k=>k!=='abs').forEach((k,i)=>{m[k]=i<primary.length?3:1;});
+    return {lbl:'יום דגש — '+primary.map(k=>MN[k]).join(' + '),order,m,warmup:true};
+  }
+  if(hasBack&&!hasChest){
+    return {lbl:'יום דגש — גב + יד קדמית',order:['back','biceps','abs'],m:{back:4,biceps:3,abs:1}};
+  }
+  if(hasChest&&!hasBack){
+    return {lbl:'יום דגש — חזה + יד אחורית',order:['chest','triceps','abs'],m:{chest:4,triceps:3,abs:1}};
+  }
+  if(hasShoulder||(hasBicep&&hasTricep)){
+    return {lbl:'יום דגש — כתפיים + זרועות',order:['shoulders','biceps','triceps','abs'],m:{shoulders:3,biceps:2,triceps:2,abs:1}};
+  }
+  if(em.length>0){
+    const order=[...em,'abs'];
+    const m={abs:1};
+    em.forEach(k=>{m[k]=3;});
+    return {lbl:'יום דגש — '+em.map(k=>MN[k]).join(' + '),order,m};
+  }
+  return {lbl:'יום דגש — כתפיים + זרועות',order:['shoulders','biceps','triceps','abs'],m:{shoulders:3,biceps:2,triceps:2,abs:1}};
+}
+
+// ── HOME EXERCISE DB ── eq: ציוד נדרש ['bodyweight','bands','pullup','dumbbells']
+const EX_HOME={
+  chest:[
+    {n:'שכיבות שמיכה רגילות',t:'מורכב',s:4,r:'15-20',rest:'1.5',ind:{triceps:.5,shoulders:.3},eq:['bodyweight']},
+    {n:'שכיבות שמיכה רחבות (Wide Push-Up)',t:'מורכב',s:3,r:'12-15',rest:'1',ind:{triceps:.3},eq:['bodyweight']},
+    {n:'שכיבות שמיכה עם רגליים מורמות',t:'מורכב',s:3,r:'10-15',rest:'1.5',ind:{shoulders:.4,triceps:.3},eq:['bodyweight']},
+    {n:'שכיבות שמיכה דיאמונד',t:'בידוד',s:3,r:'12',rest:'1',ind:{triceps:.7},eq:['bodyweight']},
+    {n:'שכיבות שמיכה עם הפסקה בתחתית (Pause Push-Up)',t:'מורכב',s:3,r:'10',rest:'1.5',ind:{triceps:.4},eq:['bodyweight']},
+    {n:'פרפר עם גומיות',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['bands']},
+    {n:'לחיצת חזה עם משקולות — על הרצפה (Floor Press)',t:'מורכב',s:4,r:'12',rest:'1.5',ind:{triceps:.5},eq:['dumbbells']},
+  ],
+  back:[
+    {n:'אוסטרליאן פול-אפ (מתחת לשולחן)',t:'מורכב',s:3,r:'12',rest:'1.5',ind:{biceps:.5},eq:['bodyweight']},
+    {n:'סופרמן',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'סופרמן W (Prone W Extension)',t:'בידוד',s:3,r:'12',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'מתח (Pull-Up)',t:'מורכב',s:4,r:'כשל',rest:'2',ind:{biceps:.6},eq:['pullup']},
+    {n:'מתח אחיזה רחבה',t:'מורכב',s:3,r:'כשל',rest:'2',ind:{biceps:.5},eq:['pullup']},
+    {n:'חתירה עם גומייה — שתי ידיים',t:'מורכב',s:4,r:'15',rest:'1',ind:{biceps:.4},eq:['bands']},
+    {n:'חתירה עם גומייה יד אחת',t:'מורכב',s:3,r:'12 (כ"ר)',rest:'1',ind:{biceps:.5},eq:['bands']},
+    {n:'פול-אובר עם גומייה',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['bands']},
+    {n:'חתירה עם משקולות — שוכב על בטן',t:'מורכב',s:4,r:'12',rest:'1',ind:{biceps:.4},eq:['dumbbells']},
+  ],
+  shoulders:[
+    {n:'פייק פוש-אפ (Pike Push-Up)',t:'מורכב',s:4,r:'12',rest:'1.5',ind:{triceps:.4},eq:['bodyweight']},
+    {n:'פייק פוש-אפ עם רגליים על כיסא',t:'מורכב',s:3,r:'10',rest:'1.5',ind:{triceps:.4},eq:['bodyweight']},
+    {n:'פרפר הפוך — שכיבה על בטן',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'לחיצת כתפיים עם גומיות',t:'מורכב',s:3,r:'15',rest:'1.5',ind:{triceps:.4},eq:['bands']},
+    {n:'הרחקת כתפיים עם גומיות',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['bands']},
+    {n:'כתף קדמית עם גומייה',t:'בידוד',s:3,r:'12',rest:'1',ind:{},eq:['bands']},
+    {n:'פרפר הפוך עם גומיות',t:'בידוד',s:4,r:'15',rest:'1',ind:{},eq:['bands']},
+    {n:'לחיצת כתפיים עם משקולות בישיבה',t:'מורכב',s:3,r:'12',rest:'1.5',ind:{triceps:.4},eq:['dumbbells']},
+    {n:'הרחקת כתפיים עם משקולות',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['dumbbells']},
+  ],
+  triceps:[
+    {n:'שכיבות שמיכה צרות (Diamond)',t:'בידוד',s:4,r:'12',rest:'1.5',ind:{},eq:['bodyweight']},
+    {n:'מקבילים בין שני כיסאות',t:'מורכב',s:4,r:'12-15',rest:'1.5',ind:{shoulders:.3},eq:['bodyweight']},
+    {n:'פשיטת מרפק מאחורי הראש עם גומייה',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['bands']},
+    {n:'פשיטת מרפק מעל הראש עם גומייה',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['bands']},
+    {n:'קיק-באק עם גומייה',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['bands']},
+    {n:'פשיטת מרפק מאחורי הראש עם משקולת',t:'בידוד',s:3,r:'12',rest:'1',ind:{},eq:['dumbbells']},
+    {n:'קיק-באק עם משקולת',t:'בידוד',s:3,r:'12',rest:'1',ind:{},eq:['dumbbells']},
+  ],
+  biceps:[
+    {n:'כפיפת מרפק איזומטרית עם שולחן (Isometric Curl)',t:'בידוד',s:3,r:'30 שניות',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'מתח אחיזה צרה (Chin-Up)',t:'מורכב',s:3,r:'כשל',rest:'2',ind:{back:.4},eq:['pullup']},
+    {n:'כפיפת מרפק עם גומיות',t:'בידוד',s:4,r:'15',rest:'1',ind:{},eq:['bands']},
+    {n:'כפיפת מרפק פטישים עם גומייה',t:'בידוד',s:3,r:'12',rest:'1',ind:{},eq:['bands']},
+    {n:'כפיפת מרפק עם גומייה — זווית 45°',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['bands']},
+    {n:'כפיפת מרפק עם משקולת',t:'בידוד',s:4,r:'12',rest:'1',ind:{},eq:['dumbbells']},
+    {n:'כפיפת מרפק פטישים עם משקולות',t:'בידוד',s:3,r:'10 (כ"ר)',rest:'1.5',ind:{},eq:['dumbbells']},
+    {n:'כפיפת מרפק ריכוז עם משקולת',t:'בידוד',s:3,r:'12 (כ"ר)',rest:'1',ind:{},eq:['dumbbells']},
+  ],
+  quads:[
+    {n:'סקוואט משקל גוף',t:'מורכב',s:4,r:'20',rest:'1',ind:{glutes:.5,hamstrings:.3},eq:['bodyweight']},
+    {n:'סקוואט קפיצה (Jump Squat)',t:'מורכב',s:3,r:'15',rest:'1.5',ind:{glutes:.4},eq:['bodyweight']},
+    {n:'לאנג׳ קדמי',t:'מורכב',s:4,r:'12 (כ"ר)',rest:'1',ind:{glutes:.5,hamstrings:.3},eq:['bodyweight']},
+    {n:'בולגרי ספליט סקוואט — משקל גוף',t:'מורכב',s:3,r:'12 (כ"ר)',rest:'1.5',ind:{glutes:.5},eq:['bodyweight']},
+    {n:'וול סיט (ישיבת קיר)',t:'בידוד',s:3,r:'45 שניות',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'סקוואט פיסוק (Sumo Squat)',t:'מורכב',s:3,r:'20',rest:'1',ind:{glutes:.4,hamstrings:.2},eq:['bodyweight']},
+    {n:'פישוט רגל עם גומייה',t:'בידוד',s:3,r:'15 (כ"ר)',rest:'1',ind:{},eq:['bands']},
+    {n:'סקוואט עם גומייה על הירכיים',t:'מורכב',s:3,r:'20',rest:'1',ind:{glutes:.3},eq:['bands']},
+    {n:'בולגרי ספליט סקוואט עם משקולות',t:'מורכב',s:4,r:'10 (כ"ר)',rest:'1.5',ind:{glutes:.5},eq:['dumbbells']},
+    {n:'לאנג׳ הליכה עם משקולות',t:'מורכב',s:3,r:'12 (כ"ר)',rest:'1',ind:{glutes:.5},eq:['dumbbells']},
+  ],
+  hamstrings:[
+    {n:'Nordic Curl (כפיפת ברך נורדית)',t:'מורכב',s:4,r:'6-10',rest:'2',ind:{glutes:.3},eq:['bodyweight']},
+    {n:'גלוט ברידג׳ רגל אחת',t:'מורכב',s:4,r:'12 (כ"ר)',rest:'1',ind:{glutes:.6},eq:['bodyweight']},
+    {n:'לאנג׳ אחורי',t:'מורכב',s:3,r:'12 (כ"ר)',rest:'1',ind:{glutes:.4,quads:.3},eq:['bodyweight']},
+    {n:'Good Morning — משקל גוף',t:'מורכב',s:3,r:'15',rest:'1.5',ind:{glutes:.4},eq:['bodyweight']},
+    {n:'Stiff Leg עם גומיות',t:'מורכב',s:3,r:'15',rest:'1.5',ind:{glutes:.4},eq:['bands']},
+    {n:'כפיפת ברך עם גומייה — שכיבה',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['bands']},
+    {n:'RDL עם משקולות',t:'מורכב',s:4,r:'12',rest:'1.5',ind:{glutes:.5},eq:['dumbbells']},
+  ],
+  glutes:[
+    {n:'היפ-תראסט משקל גוף',t:'מורכב',s:'4(1ח)',r:'20',rest:'1',ind:{hamstrings:.4},eq:['bodyweight']},
+    {n:'היפ-תראסט רגל אחת',t:'מורכב',s:4,r:'15 (כ"ר)',rest:'1',ind:{hamstrings:.5},eq:['bodyweight']},
+    {n:'גשר + בעיטה (Donkey Kick Bridge)',t:'בידוד',s:3,r:'15 (כ"ר)',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'ראנג׳ קרטסי',t:'מורכב',s:3,r:'12 (כ"ר)',rest:'1',ind:{quads:.3,hamstrings:.3},eq:['bodyweight']},
+    {n:'בעיטת חמור משקל גוף (כ"ר)',t:'בידוד',s:3,r:'20',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'פתיחת ירכיים שוכב — Clamshell (בלי גומייה)',t:'בידוד',s:3,r:'20 (כ"ר)',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'גלוט ברידג׳ עם גומייה על הירכיים',t:'מורכב',s:4,r:'20',rest:'1',ind:{hamstrings:.3},eq:['bands']},
+    {n:'בעיטת חמור עם גומייה (כ"ר)',t:'בידוד',s:4,r:'20',rest:'1',ind:{},eq:['bands']},
+    {n:'פתיחת ישבן עם גומייה (Clamshell)',t:'בידוד',s:3,r:'20 (כ"ר)',rest:'1',ind:{},eq:['bands']},
+    {n:'ראנג׳ צדדי עם גומייה',t:'מורכב',s:3,r:'15 (כ"ר)',rest:'1',ind:{quads:.4},eq:['bands']},
+    {n:'היפ-תראסט עם משקולת על הירכיים',t:'מורכב',s:'4(1ח)',r:'15',rest:'1.5',ind:{hamstrings:.4},eq:['dumbbells']},
+  ],
+  calves:[
+    {n:'עמידת כריות — משקל גוף',t:'בידוד',s:4,r:'25',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'עמידת כריות רגל אחת — מדרגה',t:'בידוד',s:3,r:'20 (כ"ר)',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'קפיצת כריות (Jump Calf Raise)',t:'בידוד',s:3,r:'20',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'עמידת כריות עם משקולות',t:'בידוד',s:4,r:'20',rest:'1',ind:{},eq:['dumbbells']},
+  ],
+  abs:[
+    {n:'פלאנק',t:'בידוד',s:3,r:'45 שניות',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'פלאנק צדדי',t:'בידוד',s:3,r:'30 שניות (כ"ר)',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'כפיפות בטן',t:'בידוד',s:3,r:'20',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'Mountain Climber',t:'מורכב',s:3,r:'30 שניות',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'הרמת רגליים — שכיבה',t:'בידוד',s:3,r:'15',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'V-Up',t:'בידוד',s:3,r:'12',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'Dead Bug',t:'בידוד',s:3,r:'10 (כ"צ)',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'Hollow Body Hold',t:'בידוד',s:3,r:'30 שניות',rest:'1',ind:{},eq:['bodyweight']},
+    {n:'ביקורת בטן — Russian Twist',t:'בידוד',s:3,r:'20 (כ"צ)',rest:'1',ind:{},eq:['bodyweight']},
+  ],
+};
+
+// ── HOME SPLITS ──
+const SPLITS_HOME={
+  male:{
+    2:[
+      {lbl:'אימון A — פלג עליון',m:{chest:2,back:2,shoulders:1,triceps:1,biceps:1},order:['chest','back','shoulders','triceps','biceps']},
+      {lbl:'אימון B — פלג תחתון + ליבה',m:{quads:2,hamstrings:2,glutes:1,calves:1,abs:1},order:['quads','hamstrings','glutes','calves','abs']},
+    ],
+    3:[
+      {lbl:'אימון A — שרשרת קדמית',m:{chest:3,shoulders:2,triceps:2,abs:1},order:['chest','shoulders','triceps','abs']},
+      {lbl:'אימון B — שרשרת אחורית',m:{back:3,biceps:2,hamstrings:2,glutes:1},order:['back','hamstrings','glutes','biceps']},
+      {lbl:'אימון C — גוף מלא + ליבה',m:{quads:2,glutes:1,shoulders:1,chest:1,abs:2},order:['quads','glutes','chest','shoulders','abs']},
+    ],
+    4:[
+      {lbl:'אימון A — חזה + כתפיים',m:{chest:3,shoulders:2,triceps:2},order:['chest','shoulders','triceps']},
+      {lbl:'אימון B — רגליים + ליבה',m:{quads:3,hamstrings:2,glutes:1,abs:2},order:['quads','hamstrings','glutes','abs']},
+      {lbl:'אימון C — גב + ידיים',m:{back:3,biceps:2,shoulders:1},order:['back','shoulders','biceps']},
+      {lbl:'אימון D — ישבן + המסטרינג + ליבה',m:{glutes:3,hamstrings:2,calves:1,abs:2},order:['glutes','hamstrings','calves','abs']},
+    ],
+    5:[
+      {lbl:'אימון A — חזה + כתפיים',m:{chest:3,shoulders:3,triceps:1},order:['chest','shoulders','triceps']},
+      {lbl:'אימון B — גב + יד קדמית',m:{back:3,biceps:3,hamstrings:1},order:['back','biceps','hamstrings']},
+      {lbl:'אימון C — רגליים',m:{quads:3,hamstrings:2,calves:2},order:['quads','hamstrings','calves']},
+      {lbl:'אימון D — כתפיים + ידיים + ליבה',m:{shoulders:2,triceps:2,biceps:2,abs:2},order:['shoulders','triceps','biceps','abs']},
+      {lbl:'אימון E — גוף מלא עצים',m:{chest:1,back:1,quads:2,glutes:2,abs:2},order:['quads','glutes','chest','back','abs']},
+    ],
+  },
+  female:{
+    2:[
+      {lbl:'אימון A — ישבן + ירכיים',m:{glutes:3,hamstrings:2,quads:1,calves:1},order:['glutes','hamstrings','quads','calves']},
+      {lbl:'אימון B — גוף מלא + ליבה',m:{back:2,shoulders:1,chest:1,glutes:1,abs:2},order:['back','glutes','shoulders','chest','abs']},
+    ],
+    3:[
+      {lbl:'אימון A — ישבן + המסטרינג',m:{glutes:3,hamstrings:3,calves:1},order:['glutes','hamstrings','calves']},
+      {lbl:'אימון B — פלג עליון + ליבה',m:{back:2,shoulders:2,chest:1,triceps:1,abs:2},order:['back','shoulders','chest','triceps','abs']},
+      {lbl:'אימון C — ישבן + ארבע ראשי',m:{glutes:2,quads:3,hamstrings:1,abs:2},order:['quads','glutes','hamstrings','abs']},
+    ],
+    4:[
+      {lbl:'אימון A — ישבן + המסטרינג',m:{glutes:3,hamstrings:2,calves:1},order:['glutes','hamstrings','calves']},
+      {lbl:'אימון B — פלג עליון',m:{back:2,shoulders:2,chest:1,triceps:1,abs:1},order:['back','shoulders','chest','triceps','abs']},
+      {lbl:'אימון C — ישבן + ארבע ראשי',m:{glutes:2,quads:3,hamstrings:1,abs:1},order:['quads','glutes','hamstrings','abs']},
+      {lbl:'אימון D — גוף מלא + ליבה',m:{glutes:1,shoulders:1,back:1,chest:1,abs:3},order:['back','chest','shoulders','glutes','abs']},
+    ],
+    5:[
+      {lbl:'אימון A — ישבן + המסטרינג A',m:{glutes:3,hamstrings:3,calves:1},order:['glutes','hamstrings','calves']},
+      {lbl:'אימון B — פלג עליון A',m:{back:2,shoulders:2,biceps:1,abs:1},order:['back','shoulders','biceps','abs']},
+      {lbl:'אימון C — ישבן + ארבע ראשי',m:{glutes:2,quads:3,hamstrings:1},order:['quads','glutes','hamstrings']},
+      {lbl:'אימון D — פלג עליון B',m:{chest:2,triceps:2,shoulders:1,abs:2},order:['chest','shoulders','triceps','abs']},
+      {lbl:'אימון E — ישבן דגש + ליבה',m:{glutes:3,hamstrings:1,abs:3},order:['glutes','hamstrings','abs']},
+    ],
+  },
+};
+
+// focus key → em muscles + focus direction
+const FOCUS_MAP={
+  chest_shoulders:{em:['chest','shoulders'],focus:'upper'},
+  back_arms:      {em:['back','biceps'],   focus:'upper'},
+  legs_core:      {em:['quads','hamstrings'],focus:'lower'},
+  glutes_thighs:  {em:['glutes','hamstrings'],focus:'lower'},
+  abs_core:       {em:['abs'],             focus:'equal'},
+  upper_sculpt:   {em:['shoulders','back'],focus:'upper'},
+};
+
+function buildPlan(){
+  const sleep=parseFloat(document.getElementById('sl_sleep').value)||7;
+  const injuryText=(document.getElementById('inp_injuries').value||'').trim();
+  S.injuries=injuryText;
+
+  const em=getEM();
+  S.focus='equal';
+  S.process='neutral';
+
+  let rawDays, splitName, DB;
+  const n=parseInt(S.days);
+
+  if(S.location==='home'){
+    const homeSplit=SPLITS_HOME[S.gender][n]||SPLITS_HOME[S.gender][3];
+    rawDays=homeSplit;
+    splitName='אימון בית — '+S.days+' ימים';
+    DB=EX_HOME;
+  } else {
+    // auto-pick first suitable split from SPLITS
+    const splitsForDay=SPLITS[S.gender][n];
+    const firstKey=Object.keys(splitsForDay)[0];
+    const sp=splitsForDay[firstKey];
+    S.split=sp;S.splitKey=firstKey;
+    rawDays=[...sp.days];
+    splitName=sp.name;
+    DB=null; // pickEx will use gender DB
+    if(sp.hasDynamicDay&&em.length>0){
+      rawDays[rawDays.length-1]=getDynamicEmphasisDay(em);
+    }
+  }
+
+  const days=rawDays.map((day,i)=>{
+    const exList=S.location==='home'
+      ? pickExHome(day.m,day.order,em,S.focus,sleep,S.gender)
+      : pickEx(day.m,day.order,em,S.process,S.focus,sleep,S.gender,new Set());
+    const isHome=S.location==='home';
+    return {idx:i+1,lbl:day.lbl,order:day.order,warmup:true,homeWarmup:isHome,exercises:exList};
+  });
+  const vol=calcVol(days);
+  renderResult({n,split:splitName,proc:S.process,focus:S.focus,sleep,em,gender:S.gender,injuries:injuryText,name:S.name,location:S.location},days,vol);
+  sendLeadToCRM(splitName,em);
+  if(window.fbq) fbq('track','Lead',{content_name:'workout-builder'});
+  try{localStorage.setItem('aviel_last_plan',JSON.stringify({meta:LAST.meta,days:LAST.days,saved:Date.now()}));}catch(e){}
+  document.getElementById('wizard').style.display='none';
+  document.getElementById('result').classList.add('vis');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function pickExHome(dayM,order,em,focus,sleep,gender){
+  const result=[];const used=new Set();
+  const adj={...dayM};
+  // equipment set — always include bodyweight
+  const equip=new Set(S.homeEquip.length>0?[...S.homeEquip,'bodyweight']:['bodyweight']);
+  Object.keys(adj).forEach(mu=>{
+    if(mu==='abs') return;
+    if(focus==='upper'&&UPPER.includes(mu)) adj[mu]=Math.min(adj[mu]+1,4);
+    if(focus==='lower'&&LOWER.includes(mu)) adj[mu]=Math.min(adj[mu]+1,4);
+    if(em.includes(mu)) adj[mu]=Math.min(adj[mu]+1,4);
+  });
+  const ord=order||Object.keys(adj);
+  ord.forEach(mu=>{
+    if(!adj[mu]) return;
+    const num=adj[mu];
+    const rawSrc=EX_HOME[mu]||EX[mu]||[];
+    // filter by equipment: keep exercise if its eq array has at least one match, or it has no eq tag
+    const src=rawSrc.filter(e=>!e.eq||e.eq.some(q=>equip.has(q)));
+    const avail=src.filter(e=>!used.has(e.n));
+    const comp=avail.filter(e=>e.t==='מורכב');
+    const isol=avail.filter(e=>e.t==='בידוד');
+    const wantComp=Math.min(comp.length,Math.ceil(num/2));
+    const picked=[...shuffle(comp).slice(0,wantComp),...shuffle(isol).slice(0,Math.max(0,num-wantComp))].slice(0,num);
+    picked.forEach(e=>{used.add(e.n);result.push({...e,mu,em:em.includes(mu)});});
+  });
+  return capDay(result);
+}
+
+// ══════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function pickEx(dayM,order,em,proc,focus,sleep,gender,blocked=new Set()){
+  const DB=(gender==='female')?EX_F:EX;
+  const result=[];const used=new Set();
+  const adj={...dayM};
+  // remove blocked muscles entirely
+  blocked.forEach(mu=>delete adj[mu]);
+  Object.keys(adj).forEach(mu=>{
+    if(mu==='abs') return;
+    if(focus==='upper'&&UPPER.includes(mu)) adj[mu]=Math.min(adj[mu]+1,4);
+    if(focus==='lower'&&LOWER.includes(mu)) adj[mu]=Math.min(adj[mu]+1,4);
+    if(em.includes(mu)) adj[mu]=Math.min(adj[mu]+1,4);
+  });
+  (order||Object.keys(adj)).forEach(mu=>{
+    if(!adj[mu]) return;
+    const absDB=(gender==='female')?EX_F.abs:EX.abs;
+    if(mu==='abs'){
+      const pool=absDB.filter(e=>!used.has(e.n));
+      const a=(pool.length?pool:absDB)[Math.floor(Math.random()*(pool.length||absDB.length))];
+      if(a){result.push({...a,mu:'abs',em:false,isAbs:true});used.add(a.n)}return;
+    }
+    // fallback to EX if muscle missing from DB
+    const src=DB[mu]||EX[mu];
+    if(!src) return;
+    const num=adj[mu];
+    const pool=shuffle(src).filter(e=>!used.has(e.n));
+    const comp=pool.filter(e=>e.t==='מורכב');
+    const isol=pool.filter(e=>e.t==='בידוד');
+    // for glutes (female): always at least 1 compound (hip thrust type)
+    const wantComp=gender==='female'&&mu==='glutes'
+      ? Math.max(1,Math.min(comp.length,Math.ceil(num*0.6)))
+      : Math.min(comp.length,Math.ceil(num/2));
+    const wantIsol=Math.min(isol.length,num-wantComp);
+    const picked=[...comp.slice(0,wantComp),...isol.slice(0,wantIsol)];
+    if(picked.length<num) picked.push(...comp.slice(wantComp,wantComp+(num-picked.length)));
+    if(picked.length<num) picked.push(...isol.slice(wantIsol,wantIsol+(num-picked.length)));
+    picked.slice(0,num).forEach(ex=>{
+      if(!ex) return;
+      const sNum=typeof ex.s==='number'?ex.s:(parseInt(ex.s)||3);
+      let fs=sNum;
+      if(proc==='mass') fs=Math.min(fs+1,5);
+      if(proc==='cut')  fs=Math.max(fs-1,2);
+      if(sleep<6)       fs=Math.max(fs-1,2);
+      const sD=typeof ex.s==='string'&&ex.s.includes('(')?ex.s.replace(/^\d+/,String(fs)):fs;
+      result.push({...ex,s:sD,mu,em:em.includes(mu)});
+      used.add(ex.n);
+    });
+  });
+  return capDay(result);
+}
+
+// cap ~8 working exercises per day — quality over quantity
+function capDay(result,MAX=8){
+  const countWork=()=>result.filter(e=>!e.isAbs).length;
+  // pass 1: drop non-emphasized isolation from the end
+  for(let i=result.length-1;i>=0&&countWork()>MAX;i--){
+    const e=result[i];
+    if(!e.isAbs&&!e.em&&e.t==='בידוד') result.splice(i,1);
+  }
+  // pass 2: drop any non-emphasized from the end
+  for(let i=result.length-1;i>=0&&countWork()>MAX;i--){
+    const e=result[i];
+    if(!e.isAbs&&!e.em) result.splice(i,1);
+  }
+  return result;
+}
+
+function calcVol(days){
+  const dir={},indir={};
+  MK.forEach(k=>{dir[k]=0;indir[k]=0;});
+  days.forEach(d=>d.exercises.forEach(ex=>{
+    if(ex.isAbs||ex.isWarmup) return;
+    const sN=typeof ex.s==='number'?ex.s:(parseInt(ex.s)||3);
+    if(dir[ex.mu]!==undefined) dir[ex.mu]+=sN;
+    Object.entries(ex.ind||{}).forEach(([m,f])=>{if(indir[m]!==undefined) indir[m]+=sN*f;});
+  }));
+  return {dir,indir};
+}
+
+// ══════════════════════════════════════
+//  RENDER RESULT
+// ══════════════════════════════════════
+function estDuration(d){
+  let min=d.warmup?10:0;
+  d.exercises.forEach(ex=>{
+    const s=typeof ex.s==='number'?ex.s:(parseInt(ex.s)||3);
+    const r=parseFloat(ex.rest)||1;
+    min+=s*(0.75+r); // ~45 שנ׳ עבודה + מנוחה
+  });
+  return Math.round(min/5)*5;
+}
+
+let LAST={meta:null,days:null};
+
+function renderResult(meta,days,vol){
+  LAST={meta,days};
+  const pM={cut:'חיטוב 🔥',mass:'מסה 💪',neutral:'ניטרלי ⚖️'};
+  const fM={equal:'שניהם שווה',upper:'פלג עליון',lower:'פלג תחתון'};
+  const locM={gym:'חדר כושר',studio:'סטודיו',home:'אימון בית'};
+  document.getElementById('resSub').textContent=(meta.name?'התוכנית של '+meta.name+' · ':'')+meta.split;
+  const equipLblMap={'bodyweight':'משקל גוף','bands':'גומיות','dumbbells':'משקולות','pullup':'מוט מתח'};
+  const equipBadge=meta.location==='home'&&S.homeEquip.length
+    ?' · '+S.homeEquip.map(k=>equipLblMap[k]||k).join(' + ')
+    :(meta.location==='home'?' · משקל גוף בלבד':'');
+  document.getElementById('resBadge').textContent=
+    (meta.gender==='male'?'♂ גבר':'♀ אישה')+' · '+locM[meta.location||'gym']+equipBadge+' · '+fM[meta.focus];
+
+  // stats count-up
+  let totalEx=0,totalMin=0;
+  days.forEach(d=>{
+    totalEx+=d.exercises.length;
+    totalMin+=estDuration(d);
+  });
+  const avgEx=Math.round(totalEx/days.length);
+  const avgMin=Math.round(totalMin/days.length/5)*5;
+  setTimeout(()=>{
+    countUp(document.getElementById('statDays'),days.length,600);
+    countUp(document.getElementById('statEx'),avgEx,700);
+    countUp(document.getElementById('statSets'),avgMin,800);
+  },200);
+
+  // day cards (accordion)
+  const dc=document.getElementById('dayCards');dc.innerHTML='';
+  days.forEach((d,di)=>{
+    const muscles=[...new Set(d.exercises.filter(e=>!e.isAbs).map(e=>e.mu))];
+    const tags=[
+      ...muscles.map(mu=>`<span class="dtag${meta.em.includes(mu)?' em':''}">${MN[mu]}</span>`),
+      d.exercises.some(e=>e.isAbs)?`<span class="dtag">בטן</span>`:'',
+    ].join('');
+    const dur=estDuration(d);
+    const rows=[];
+    if(d.warmup) rows.push(`
+      <div class="ex-row wu-row">
+        <div class="ex-num">🏃</div>
+        <div class="ex-info">
+          <span class="ex-name">${d.homeWarmup?WARMUP_HOME.n:WARMUP_EX.n}</span>
+          <div class="ex-sub">חימום — דופק, מפרקים וראש</div>
+        </div>
+        <div class="ex-pill">10 דק׳</div>
+      </div>`);
+    let num=0;
+    d.exercises.forEach(ex=>{
+      num++;
+      const sD=typeof ex.s==='string'?ex.s:(ex.s||'');
+      const muLbl=ex.isAbs?'בטן':(MN[ex.mu]||'');
+      const restTxt=ex.rest&&ex.rest!=='-'?` · מנוחה ${ex.rest} דק׳`:'';
+      const emTxt=ex.em?' · ⭐ דגש':'';
+      rows.push(`
+        <div class="ex-row${ex.em?' is-em':''}">
+          <div class="ex-num">${num}</div>
+          <div class="ex-info">
+            <span class="ex-name">${ex.n}</span>
+            <div class="ex-sub">${muLbl}${restTxt}${emTxt}</div>
+          </div>
+          <div class="ex-pill">${sD}×${ex.r}</div>
+        </div>`);
+    });
+    const card=document.createElement('div');
+    card.className='day-card'+(di===0?' open':'');
+    card.style.animationDelay=(di*80)+'ms';
+    card.innerHTML=`
+      <div class="day-head" onclick="toggleDay(this.parentElement)">
+        <div class="day-num">${d.idx}</div>
+        <div class="day-title-wrap">
+          <div class="day-name">${d.lbl}</div>
+          <div class="day-sub">${d.exercises.length} תרגילים · ~${dur} דק׳</div>
+        </div>
+        <div class="day-chevron">▼</div>
+      </div>
+      <div class="day-body">
+        <div class="day-tags">${tags}</div>
+        <div class="ex-list">${rows.join('')}</div>
+      </div>`;
+    dc.appendChild(card);
+  });
+
+  // volume bars
+  const lvl=t=>t>=16?'🔥 גבוה מאוד':t>=12?'💪 גבוה':t>=8?'✅ מתון':t>=5?'📉 נמוך':'⚠️ מינימלי';
+  const {dir,indir}=vol;
+  const volRows=MK.filter(mu=>dir[mu]||indir[mu])
+    .map(mu=>({mu,tot:(dir[mu]||0)+(indir[mu]||0)}))
+    .sort((a,b)=>b.tot-a.tot)
+    .map(({mu,tot})=>{
+      const pct=Math.min(100,Math.round(tot/20*100));
+      const fmt=tot%1===0?tot:tot.toFixed(1);
+      return `<div class="vol-row">
+        <div class="vol-name">${MN[mu]}</div>
+        <div class="vol-bar"><div class="vol-fill${tot<8?' low':''}" style="width:${pct}%"></div></div>
+        <div class="vol-num">${fmt}</div>
+        <div class="vol-lvl">${lvl(tot)}</div>
+      </div>`;
+    }).join('');
+  document.getElementById('volList').innerHTML=volRows;
+
+  // tips
+  renderTips({proc:meta.proc,sleep:meta.sleep,focus:meta.focus,em:meta.em,n:meta.n,injuries:meta.injuries||[],location:meta.location,homeEquip:S.homeEquip});
+}
+
+function renderTips({proc,sleep,focus,em,n,injuries=[],location,homeEquip=[]}){
+  const tips=[];
+  if(proc==='mass') tips.push({l:'טווח חזרות',t:'מורכבים: 5-8 חזרות במשקל כבד. בידוד: 8-12 חזרות. מסה בנויה על עומס פרוגרסיבי.'});
+  else if(proc==='cut') tips.push({l:'טווח חזרות',t:'מורכבים: 8-12 חזרות. בידוד: 12-15 חזרות. שמור על עומס — צריבה לא אומר קל.'});
+  else tips.push({l:'טווח חזרות',t:'מורכבים: 6-10 חזרות. בידוד: 10-15 חזרות. מצא את המשקל שמאתגר בסט האחרון.'});
+  if(proc==='mass') tips.push({l:'קלוריות',t:'ודא עודף קלורי של 200-300 קלוריות ביום. ללא קלוריות אין מסה — פשוט.'});
+  else if(proc==='cut') tips.push({l:'גירעון חכם',t:'300-500 קלוריות ביום מתחת לתחזוקה. גירעון גדול מדי שוחק שריר. חלבון גבוה = הגנה.'});
+  if(sleep<6) tips.push({l:'⚠️ שינה',t:sleep+' שעות זה מעט מאוד — ההתאוששות לוקה בחסר. הוסף שעה אחת לפחות.'});
+  else if(sleep<7) tips.push({l:'שינה',t:'בגבול התחתון. שריר גדל בזמן מנוחה — כוון ל-7.5-8 שעות.'});
+  else if(sleep>=8) tips.push({l:'🌟 שינה',t:'מעולה! שינה איכותית = ייצור טסטוסטרון גבוה + שיקום מהיר. תמשיך ככה.'});
+  if(focus==='upper') tips.push({l:'דגש עליון',t:'יותר נפח לפלג עליון. שמור על צורה מדוקדקת בחזה ובגב — קל לפצות עם כתפיים.'});
+  else if(focus==='lower') tips.push({l:'דגש תחתון',t:'יותר נפח לרגליים. חימום ממושך חובה לפני תרגילי רגליים כבדים.'});
+  if(em.length) tips.push({l:'שרירי דגש',t:'קיבלת נפח מוגבר ב'+em.map(m=>MN[m]).join(' ו')+'. תתחיל איתם — כשאנרגיה גבוהה.'});
+  if(typeof injuries==='string'&&injuries.trim()){
+    tips.push({l:'⚠️ פציעות',t:injuries.trim()+' — שים לב להתאים את המשקל ואת טווח התנועה. אל תתאמן דרך כאב חד.'});
+  }
+  if(n>=5) tips.push({l:'מנוחה',t:n+' אימונים זה הרבה — ודא לפחות יום מנוחה אחד ברצף. ימי מנוחה הם חלק מהתוכנית.'});
+  if(location==='home'){
+    const equipLabels={'bands':'גומיות','dumbbells':'משקולות','pullup':'מוט מתח'};
+    const equipStr=homeEquip.filter(k=>k!=='bodyweight').map(k=>equipLabels[k]||k).join(' + ');
+    tips.push({l:'🏠 אימון בית',t:'בית = אין תירוצים. מחקרים מראים שאימוני משקל גוף בעצימות גבוהה שקולים לחדר כושר — הכל תלוי ביצוע.'+(equipStr?' הציוד שלך: '+equipStr+'.':'')});
+    tips.push({l:'פרוגרסיה בלי משקלות',t:'כשתרגיל נהיה קל: 1) הוסף חזרות. 2) האט את שלב הירידה ל-4 שניות. 3) עבור לגרסה קשה יותר (לדוגמה: Push-Up → Archer Push-Up → פיק פוש-אפ).'});
+    if(!homeEquip.includes('bands')&&!homeEquip.includes('dumbbells')){
+      tips.push({l:'💡 שדרג את האימון',t:'גומיות / רצועות הן השקעה קטנה שמכפילה את מגוון התרגילים. תחשוב על זה.'});
+    }
+  } else {
+    tips.push({l:'פרוגרסיה',t:'כשאתה עושה יותר מהטווח העליון בכל הסטים — העלה משקל באימון הבא.'});
+  }
+  tips.push({l:'מנוחה',t:'1 דק׳ לבידוד · 1.5 דק׳ לעזר · 2 דק׳ למורכבים כבדים. עם שעון.'});
+  document.getElementById('tipsCard').innerHTML=
+    tips.map(({l,t})=>`<div class="tip-item"><div class="tip-lbl">${l}</div><div class="tip-txt">${t}</div></div>`).join('');
+}
+
+// ══════════════════════════════════════
+//  LEAD → CRM (שקט, לא חוסם את המשתמש)
+// ══════════════════════════════════════
+let _leadSentFor='';
+function sendLeadToCRM(splitName,em){
+  if(!S.name||!S.phone) return;
+  if(_leadSentFor===S.phone) return;
+  _leadSentFor=S.phone;
+  const locToType={gym:'gym',studio:'gym',home:'other'};
+  const locLbl={gym:'חדר כושר',studio:'סטודיו',home:'אימון בית'}[S.location]||'';
+  const genderLbl=S.gender==='male'?'גבר':'אישה';
+  const emLbl=em&&em.length?em.map(m=>MN[m]).join(', '):'';
+  const notesLine=[
+    '🏋️ תוכנית: '+splitName,
+    genderLbl+' · '+locLbl+' · '+S.days+' ימים/שבוע',
+    emLbl?'שרירי דגש: '+emLbl:'',
+    S.injuries?'פציעות: '+S.injuries:'',
+  ].filter(Boolean).join(' | ');
+  try{
+    fetch('https://aviel-crm-production.up.railway.app/api/leads',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        name:      S.name,
+        phone:     S.phone,
+        funnel:    'workout-builder',
+        source:    'other',
+        status:    'new',
+        trainingType: locToType[S.location]||'gym',
+        trainingTypeOther: S.location==='home'?'אימון בית':S.location==='studio'?'סטודיו':'',
+        sessionsPerWeek: S.days,
+        injuries:  S.injuries||'',
+        expectations: 'בנה תוכנית דרך מחולל האימונים של אביאל',
+        notes:     notesLine,
+        createdAt: new Date().toISOString().slice(0,10),
+      })
+    }).catch(()=>{});
+  }catch(e){}
+}
+
+// ══════════════════════════════════════
+//  WHATSAPP SHARE
+// ══════════════════════════════════════
+function shareWhatsApp(){
+  if(!LAST.days) return;
+  const L=[];
+  L.push('🏋️ *תוכנית האימון של '+(LAST.meta.name||'')+'*');
+  L.push(LAST.meta.split+' · '+LAST.days.length+' ימים בשבוע');
+  L.push('');
+  LAST.days.forEach(d=>{
+    L.push('*'+d.idx+') '+d.lbl+'* (~'+estDuration(d)+' דק׳)');
+    if(d.warmup) L.push('🏃 '+(d.homeWarmup?WARMUP_HOME.n:WARMUP_EX.n));
+    let i=0;
+    d.exercises.forEach(ex=>{
+      i++;
+      const sD=typeof ex.s==='string'?ex.s:ex.s;
+      L.push(i+'. '+ex.n+' — '+sD+'×'+ex.r+(ex.em?' ⭐':''));
+    });
+    L.push('');
+  });
+  L.push('💪 בהצלחה! מחכה לשמוע איך היה — אביאל');
+  L.push('📸 instagram.com/avielamira');
+  const phone=(S.phone||'').replace(/\D/g,'').replace(/^0/,'972');
+  const url='https://wa.me/'+phone+'?text='+encodeURIComponent(L.join('\n'));
+  window.open(url,'_blank');
+}
+
+// ══════════════════════════════════════
+//  RESTART
+// ══════════════════════════════════════
+// ── HOME EQUIP CHIPS ──
+function initHomeEquipChips(){
+  const equip=[
+    {k:'bodyweight',l:'משקל גוף בלבד'},
+    {k:'bands',l:'גומיות / רצועות'},
+    {k:'dumbbells',l:'משקולות ידיים'},
+    {k:'pullup',l:'מתח / מקבילים'},
+  ];
+  const g=document.getElementById('homeEquipGrid');
+  if(!g) return;
+  g.innerHTML='';
+  equip.forEach(e=>{
+    const ch=document.createElement('div');
+    ch.className='muscle-chip';ch.dataset.eq=e.k;ch.textContent=e.l;
+    ch.onclick=()=>{
+      ch.classList.toggle('selected');
+      S.homeEquip=([...document.querySelectorAll('[data-eq].selected')]).map(c=>c.dataset.eq);
+    };
+    g.appendChild(ch);
+  });
+}
+
+function restart(){
+  Object.assign(S,{name:'',phone:'',location:null,homeEquip:[],gender:null,days:null,focusKey:null,split:null,splitKey:null,process:'neutral',focus:'equal',injuries:''});
+  currentStep=0;
+  document.getElementById('result').classList.remove('vis');
+  document.getElementById('wizard').style.display='';
+  document.getElementById('homeEquipWrap').style.display='none';
+  document.getElementById('inp_name').value='';
+  document.getElementById('inp_phone').value='';
+  document.getElementById('inp_injuries').value='';
+  for(let i=0;i<TOTAL_STEPS;i++){
+    const s=document.getElementById('step'+i);
+    if(!s) continue;
+    s.classList.remove('active','slide-back');
+    s.querySelectorAll('.opt,.split-opt').forEach(o=>o.classList.remove('selected'));
+    s.querySelectorAll('.muscle-chip').forEach(c=>c.classList.remove('selected'));
+    const nb=document.getElementById('nextBtn'+i);
+    if(nb&&i<TOTAL_STEPS-1) nb.disabled=true;
+  }
+  document.getElementById('step0').classList.add('active');
+  try{if(localStorage.getItem('aviel_last_plan')) document.getElementById('lastPlanBtn').style.display='block';}catch(e){}
+  initMuscleChips();
+  initHomeEquipChips();
+  updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── LAST PLAN (localStorage) ──
+function showLastPlan(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('aviel_last_plan'));
+    if(!saved||!saved.days) return;
+    renderResult(saved.meta,saved.days,calcVol(saved.days));
+    document.getElementById('wizard').style.display='none';
+    document.getElementById('result').classList.add('vis');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){}
+}
+(function(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('aviel_last_plan'));
+    if(saved&&saved.days) document.getElementById('lastPlanBtn').style.display='block';
+  }catch(e){}
+})();
+
+// ── INIT ──
+initMuscleChips();
+initHomeEquipChips();
+</script>
+</body>
+</html>
